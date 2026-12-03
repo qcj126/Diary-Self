@@ -4,7 +4,6 @@ import diary.common.exception.NullResultException;
 import diary.common.exception.ParamIllegalException;
 import diary.diaryai.entity.ai.convert.ConvertPoToVo;
 import diary.diaryai.entity.ai.po.AiTaskPO;
-import diary.diaryai.entity.ai.vo.AiTaskResultVo;
 import diary.diaryai.entity.ai.vo.AiSentimentTaskResultVo;
 import diary.diaryai.entity.ai.vo.AiTaskStatusVo;
 import diary.diaryai.entity.ai.vo.AiTaskSummaryVo;
@@ -25,21 +24,8 @@ public class AiTaskQueryServiceImpl implements AiTaskQueryService {
     private final DiaryAiMapper diaryAiMapper;
 
     @Override
-    public AiTaskStatusVo getNutrientTaskStatus(Long taskId, Long userId) {
-        return ConvertPoToVo.convertToVo(getNutrientTask(taskId, userId));
-    }
-
-    @Override
     public AiTaskStatusVo getLoveRecordSentimentTaskStatus(Long taskId, Long userId) {
         return ConvertPoToVo.convertToVo(getLoveRecordSentimentTask(taskId, userId));
-    }
-
-    @Override
-    public AiTaskResultVo getNutrientTaskResult(Long taskId, Long userId) {
-        getNutrientTask(taskId, userId);
-        AiTaskResultVo aiTaskResultVo = diaryAiMapper.selectNutrientTaskResult(taskId, userId);
-        if (aiTaskResultVo == null) throw new NullResultException("查询的AI任务结果不存在");
-        return aiTaskResultVo;
     }
 
     @Override
@@ -88,19 +74,4 @@ public class AiTaskQueryServiceImpl implements AiTaskQueryService {
         return task;
     }
 
-    private AiTaskPO getNutrientTask(Long taskId, Long userId) {
-        MyUtils.check()
-                .notNull(taskId, "taskId")
-                .notNull(userId, "userId");
-        AiTaskPO task = diaryAiMapper.selectAiTaskByTaskIdAndUserId(taskId, userId);
-        if (task == null) {
-            throw new NullResultException("AI任务不存在: " + taskId);
-        }
-        String taskType = task.getTaskType();
-        if (!AiTaskTypeEnum.RECIPE_NUTRIENT_ANALYSIS.name().equals(taskType)
-                && !AiTaskTypeEnum.DIET_NUTRIENT_ANALYSIS.name().equals(taskType)) {
-            throw new ParamIllegalException("该任务不是营养分析任务: " + taskId);
-        }
-        return task;
-    }
 }

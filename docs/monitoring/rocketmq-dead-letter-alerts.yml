@@ -1,0 +1,42 @@
+groups:
+  - name: diary-rocketmq-dead-letter
+    rules:
+      - alert: DiaryFileOutboxDead
+        expr: diary_file_mq_outbox_dead_count > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: diary-file
+        annotations:
+          summary: "diary-file存在发送失败的Outbox消息"
+          description: "file Outbox DEAD数量为 {{ $value }}，请查询OUTBOX_DEAD并排查RocketMQ连接。"
+
+      - alert: DiaryFileBrokerDlqPending
+        expr: diary_file_mq_dead_letter_pending_count > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: diary-file
+        annotations:
+          summary: "diary-file存在待处理Broker DLQ消息"
+          description: "file Broker DLQ待处理数量为 {{ $value }}，请先修复消费原因再人工重放。"
+
+      - alert: DiaryAiOutboxDead
+        expr: diary_ai_outbox_status_count{status="DEAD"} > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: diary-ai
+        annotations:
+          summary: "diary-AI存在发送失败的Outbox消息"
+          description: "AI Outbox DEAD数量为 {{ $value }}，请查询OUTBOX_DEAD并排查RocketMQ连接。"
+
+      - alert: DiaryAiBrokerDlqPending
+        expr: diary_ai_mq_dead_letter_pending_count > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: diary-ai
+        annotations:
+          summary: "diary-AI存在待处理Broker DLQ消息"
+          description: "AI Broker DLQ待处理数量为 {{ $value }}，请先确认模型、Redis和数据库已恢复。"

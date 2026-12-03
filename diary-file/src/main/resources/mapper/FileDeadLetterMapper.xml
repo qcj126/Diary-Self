@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="diary.file.mapper.FileDeadLetterMapper">
+
+    <resultMap id="DlqResultMap" type="diary.common.entity.mq.po.MqDeadLetterRecordPO">
+        <id property="id" column="id"/>
+        <result property="consumerGroup" column="consumer_group"/>
+        <result property="originalTopic" column="original_topic"/>
+        <result property="originalTag" column="original_tag"/>
+        <result property="messageId" column="message_id"/>
+        <result property="messageKey" column="message_key"/>
+        <result property="payload" column="payload"/>
+        <result property="propertiesJson" column="properties_json"/>
+        <result property="deliveryAttempt" column="delivery_attempt"/>
+        <result property="status" column="status"/>
+        <result property="replayedMessageId" column="replayed_message_id"/>
+        <result property="lastError" column="last_error"/>
+        <result property="replayTime" column="replay_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="versionId" column="version_id"/>
+    </resultMap>
+
+    <resultMap id="OutboxResultMap" type="diary.file.entity.mq.po.FileMqOutboxPO">
+        <id property="id" column="id"/>
+        <result property="eventId" column="event_id"/>
+        <result property="imageId" column="image_id"/>
+        <result property="eventType" column="event_type"/>
+        <result property="topic" column="topic"/>
+        <result property="tag" column="tag"/>
+        <result property="messageKey" column="message_key"/>
+        <result property="payload" column="payload"/>
+        <result property="schemaVersion" column="schema_version"/>
+        <result property="status" column="status"/>
+        <result property="retryCount" column="retry_count"/>
+        <result property="maxRetries" column="max_retries"/>
+        <result property="nextRetryTime" column="next_retry_time"/>
+        <result property="brokerMessageId" column="broker_message_id"/>
+        <result property="lastError" column="last_error"/>
+        <result property="sentTime" column="sent_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="versionId" column="version_id"/>
+    </resultMap>
+
+    <sql id="DlqColumns">
+        id, consumer_group, original_topic, original_tag, message_id, message_key, payload, properties_json,
+        delivery_attempt, status, replayed_message_id, last_error, replay_time, create_time, update_time, version_id
+    </sql>
+
+    <insert id="insertDlqRecord">
+        INSERT INTO mq_dead_letter_record
+        (consumer_group, original_topic, original_tag, message_id, message_key, payload, properties_json,
+         delivery_attempt, status, create_time, update_time, version_id)
+        VALUES
+        (#{consumerGroup}, #{originalTopic}, #{originalTag}, #{messageId}, #{messageKey}, #{payload},
+         #{propertiesJson}, #{deliveryAttempt}, #{status}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+    </insert>
+
+    <select id="selectDlqRecords" resultMap="DlqResultMap">
+        SELECT <include refid="DlqColumns"/>
+        FROM mq_dead_letter_record
+        <if test="status != null and status != ''">WHERE status = #{status}</if>
+        ORDER BY create_time DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countDlqRecords" resultType="long">
+        SELECT COUNT(*) FROM mq_dead_letter_record
+        <if test="status != null and status != ''">WHERE status = #{status}</if>
+    </select>
+
+    <select id="selectDlqRecordById" resultMap="DlqResultMap">
+        SELECT <include refid="DlqColumns"/> FROM mq_dead_letter_record WHERE id = #{id} LIMIT 1
+    </select>
+
+    <update id="claimDlqReplay">
+        UPDATE mq_dead_letter_record
+        SET status = 'REPLAYING', last_error = NULL, update_time = CURRENT_TIMESTAMP, version_id = version_id + 1
+        WHERE id = #{id} AND status = 'PENDING' AND version_id = #{versionId}
+    </update>
+
+    <update id="markDlqReplayed">
+        UPDATE mq_dead_letter_record
+        SET status = 'REPLAYED', replayed_message_id = #{replayedMessageId}, replay_time = CURRENT_TIMESTAMP,
+            last_error = NULL, update_time = CURRENT_TIMESTAMP, version_id = version_id + 1
+        WHERE id = #{id} AND status = 'REPLAYING'
+    </update>
+
+    <update id="resetDlqReplay">
+        UPDATE mq_dead_letter_record
+        SET status = 'PENDING', last_error = #{lastError}, update_time = CURRENT_TIMESTAMP, version_id = version_id + 1
+        WHERE id = #{id} AND status = 'REPLAYING'
+    </update>
+
+    <select id="selectDeadOutbox" resultMap="OutboxResultMap">
+        SELECT * FROM file_mq_outbox WHERE status = 'DEAD'
+        ORDER BY update_time DESC, id DESC LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countDeadOutbox" resultType="long">
+        SELECT COUNT(*) FROM file_mq_outbox WHERE status = 'DEAD'
+    </select>
+
+    <select id="selectDeadOutboxById" resultMap="OutboxResultMap">
+        SELECT * FROM file_mq_outbox WHERE id = #{id} AND status = 'DEAD' LIMIT 1
+    </select>
+
+    <update id="replayDeadOutbox">
+        UPDATE file_mq_outbox
+        SET status = 'RETRY_WAIT', retry_count = 0, next_retry_time = CURRENT_TIMESTAMP,
+            broker_message_id = NULL, sent_time = NULL, last_error = NULL,
+            update_time = CURRENT_TIMESTAMP, version_id = version_id + 1
+        WHERE id = #{id} AND status = 'DEAD' AND version_id = #{versionId}
+    </update>
+
+    <select id="countPendingDlq" resultType="long">
+        SELECT COUNT(*) FROM mq_dead_letter_record WHERE status = 'PENDING'
+    </select>
+</mapper>

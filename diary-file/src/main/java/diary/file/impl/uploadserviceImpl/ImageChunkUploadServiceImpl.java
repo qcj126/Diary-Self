@@ -64,9 +64,15 @@ public class ImageChunkUploadServiceImpl implements ImageChunkUploadService {
          */
         ImageUploadSessionPO uploadSessionPO = sessionMapper.selectByUploadIdAndUserId(uploadId, userId);
 
-        /*校验session，校验chunkIndex*/
+        /*校验session*/
         validateSession(uploadSessionPO);
-        validateChunkIndex(chunkIndex, uploadSessionPO.getTotalChunks());
+        /*校验chunkIndex*/
+        if (chunkIndex < 0 || chunkIndex > uploadSessionPO.getTotalChunks() -1) {
+            throw new ParamIllegalException("chunkIndex必须在0到" + (uploadSessionPO.getTotalChunks() - 1) + "之间");
+        }
+        if (uploadSessionPO.getTotalChunks() > 10000) {
+            throw new ParamIllegalException("总分片数最多10000片");
+        }
 
         /*计算期望的chunkSize，然后与前端传入的chunkSize进行对比*/
         long expectedChunkSize = calculateExpectedChunkSize(
@@ -196,15 +202,6 @@ public class ImageChunkUploadServiceImpl implements ImageChunkUploadService {
         }
 
         return true;
-    }
-
-    private void validateChunkIndex(int chunkIndex, Integer totalChunks) {
-        if (chunkIndex < 0 || chunkIndex > totalChunks -1) {
-            throw new ParamIllegalException("chunkIndex必须在0到" + (totalChunks - 1) + "之间");
-        }
-        if (totalChunks > 10000) {
-            throw new ParamIllegalException("总分片数最多10000片");
-        }
     }
 
     private void validateSession(ImageUploadSessionPO uploadSessionPO) {

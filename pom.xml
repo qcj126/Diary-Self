@@ -22,15 +22,8 @@
         <module>diary-file</module>
         <module>diary-gateway</module>
         <module>diary-common</module>
-        <module>diary-recipe</module>
-        <module>diary-xxljob</module>
-        <module>diary-timemachine</module>
-        <module>diary-diet</module>
-        <module>diary-goal</module>
         <module>diary-AI</module>
-        <module>diary-notify</module>
         <module>diary-love</module>
-        <module>diary-leetcode</module>
     </modules>
     
     <properties>
@@ -49,11 +42,6 @@
         <mybatis-plus.version>3.5.5</mybatis-plus.version>
         <fastjson.version>2.0.61</fastjson.version>
         <aliyun-sdk-oss.version>3.18.4</aliyun-sdk-oss.version>
-        <xxl-job.version>3.4.0</xxl-job.version>
-        <xxl-sso.version>2.4.0</xxl-sso.version>
-        <poi.version>5.3.0</poi.version>
-        <openpdf.version>2.0.3</openpdf.version>
-        <netty.version>4.1.132.Final</netty.version>
         <rocketmq.version>2.3.6</rocketmq.version>
         <aop.version>3.5.14</aop.version>
         <openfeign.version>4.3.0</openfeign.version>
@@ -76,19 +64,9 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>com.xuxueli</groupId>
-                <artifactId>xxl-job-core</artifactId>
-                <version>${xxl-job.version}</version>
-            </dependency>
-            <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-starter-loadbalancer</artifactId>
                 <version>${loadbalancer.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.xuxueli</groupId>
-                <artifactId>xxl-sso-core</artifactId>
-                <version>${xxl-sso.version}</version>
             </dependency>
             <!-- Spring Cloud Alibaba BOM -->
             <dependency>
@@ -147,24 +125,6 @@
                 <artifactId>fastjson</artifactId>
                 <version>${fastjson.version}</version>
                 <scope>compile</scope>
-            </dependency>
-            <!-- Apache POI for Excel -->
-            <dependency>
-                <groupId>org.apache.poi</groupId>
-                <artifactId>poi-ooxml</artifactId>
-                <version>${poi.version}</version>
-            </dependency>
-            <!-- OpenPDF for PDF -->
-            <dependency>
-                <groupId>com.github.librepdf</groupId>
-                <artifactId>openpdf</artifactId>
-                <version>${openpdf.version}</version>
-            </dependency>
-            <!-- Netty -->
-            <dependency>
-                <groupId>io.netty</groupId>
-                <artifactId>netty-all</artifactId>
-                <version>${netty.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

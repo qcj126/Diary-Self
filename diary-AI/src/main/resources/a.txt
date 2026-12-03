@@ -17,15 +17,6 @@ spring:
             readTimeout: 2000
             loggerLevel: basic
 
-          # 也可按服务名覆盖；名称必须与 @FeignClient(name = "...") 一致
-          diary-diet:
-            connectTimeout: 1000
-            readTimeout: 2000
-
-          diary-recipe:
-            connectTimeout: 1000
-            readTimeout: 2000
-
           diary-love:
             connectTimeout: 1000
             readTimeout: 2000

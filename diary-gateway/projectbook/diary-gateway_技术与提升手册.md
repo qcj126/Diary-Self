@@ -1,5 +1,8 @@
 # diary-gateway 模块技术与提升手册
 
+> 2026-12-03：当前运行服务收缩为 gateway、user、love、file、AI；
+> recipe、diet、goal、time-machine 与 XXL-JOB 相关内容仅作历史参考。
+
 ## 一、模块概述
 
 diary-gateway 是Diary-Self项目的API网关模块，基于Spring Cloud Gateway实现，提供：

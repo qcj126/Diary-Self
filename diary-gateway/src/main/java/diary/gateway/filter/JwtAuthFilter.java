@@ -25,7 +25,11 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final List<String> ADMIN_PATHS = List.of(
             "/user/add",
             "/user/delete",
-            "/user/token/**"
+            "/user/token/**",
+            "/file/sys/mq/dead-letters",
+            "/file/sys/mq/dead-letters/**",
+            "/ai/sys/mq/dead-letters",
+            "/ai/sys/mq/dead-letters/**"
     );
 
     @Resource

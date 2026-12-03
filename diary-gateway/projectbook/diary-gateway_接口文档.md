@@ -1,5 +1,8 @@
 # diary-gateway 接口文档
 
+> 2026-12-03：DiaryLove 收缩后，`/goal/**`、`/diet/**`、`/recipe/**`、
+> `/time-machine/**` 路由已退出当前服务清单。以下旧路由表仅保留作历史参考。
+
 ## 模块说明
 
 - 模块名称：diary-gateway
