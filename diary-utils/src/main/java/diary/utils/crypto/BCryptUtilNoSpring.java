@@ -28,6 +28,10 @@ public class BCryptUtilNoSpring {
             throw new RuntimeException("密码加密失败", e);
         }
     }
+
+    public static void main(String[] args) {
+        System.out.println(BCrypt.hashpw("Qcjyy123...", BCrypt.gensalt(BCRYPT_COST)));
+    }
     
     /**
      * 密码匹配方法

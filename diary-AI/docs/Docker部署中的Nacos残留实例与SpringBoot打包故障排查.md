@@ -142,9 +142,9 @@ echo
 | 显示名称 | 真实 `namespaceId` |
 | --- | --- |
 | `public` | `public` |
-| `MyDiary` | `b78c8d52-3fc3-4276-9cbb-0f2efd326481` |
+| `DEFAULT_GROUP` | `b78c8d52-3fc3-4276-9cbb-0f2efd326481` |
 
-此前一直查询 `public`，但 `diary-ai` 实际位于 `MyDiary`，这是第一次注销未生效的主要原因之一。
+此前一直查询 `public`，但 `diary-ai` 实际位于 `DEFAULT_GROUP`，这是第一次注销未生效的主要原因之一。
 
 ### 2.4 在正确命名空间中查询服务和实例
 
@@ -575,7 +575,7 @@ docker compose logs --tail=200 diary-love
         ↓
 注销接口幂等返回 ok，误以为实例已删除
         ↓
-切换到 MyDiary 命名空间后找到真实实例 172.19.0.8:8807
+切换到 DEFAULT_GROUP 命名空间后找到真实实例 172.19.0.8:8807
         ↓
 Client/Admin API 注销后实例仍存在
         ↓

@@ -7,7 +7,7 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: 192.168.101.128:8848
+        server-addr: 192.168.5.201:8848
 
 management:
   endpoints:

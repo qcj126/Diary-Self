@@ -226,7 +226,7 @@ public class UserServiceImpl implements UserService {
             user = userMapper.selectByUsername(identify);
         }
         if (user == null) {
-            throw new CustomException("user does not exist");
+            throw new CustomException("用户不存在");
         }
         user.setRoles(loadRoleCodes(user.getUserId()));
         return user;

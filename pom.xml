@@ -24,6 +24,10 @@
         <module>diary-common</module>
         <module>diary-AI</module>
         <module>diary-love</module>
+        <module>diary-personal</module>
+        <module>diary-kitchen</module>
+        <module>diary-ledger</module>
+        <module>diary-message</module>
     </modules>
     
     <properties>

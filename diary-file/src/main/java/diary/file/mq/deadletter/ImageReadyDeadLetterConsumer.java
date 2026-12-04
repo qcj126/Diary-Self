@@ -8,11 +8,17 @@ import org.apache.rocketmq.client.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.client.apis.consumer.ConsumeResult;
 import org.apache.rocketmq.client.apis.message.MessageView;
 import org.apache.rocketmq.client.core.RocketMQListener;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@ConditionalOnProperty(
+        prefix = "diary.file.dead-letter",
+        name = "listener-enabled",
+        havingValue = "true"
+)
 @RocketMQMessageListener(
         consumerGroup = "${diary.file.dead-letter.image-ready-archive-group:diary-file-image-ready-dlq-archive}",
         topic = "${diary.file.dead-letter.image-ready-topic:%DLQ%diary-file-image-ready-consumer}",
