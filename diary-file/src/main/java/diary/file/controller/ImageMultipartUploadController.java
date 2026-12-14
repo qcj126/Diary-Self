@@ -31,15 +31,15 @@ public class ImageMultipartUploadController {
     private final ImageChunkUploadService chunkUploadService;
     private final ImageUploadCompleteService uploadCompleteService;
 
+    @GetMapping("/config")
+    public ApiResponse<ImageUploadConfigVO> getUploadConfig() {
+        return ApiResponse.success(uploadInitService.getUploadConfig());
+    }
+
     @PostMapping("/init")
     public ApiResponse<ImageUploadInitVO> initializeUpload(@RequestBody ImageUploadInitReqDto request) {
         Long userId = currentUser.getUser();
         return ApiResponse.success(uploadInitService.initialize(request, userId));
-    }
-
-    @GetMapping("/config")
-    public ApiResponse<ImageUploadConfigVO> getUploadConfig() {
-        return ApiResponse.success(uploadInitService.getUploadConfig());
     }
 
     @PostMapping(value = "/{uploadId}/chunks/{chunkIndex}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -58,7 +58,6 @@ public class ImageMultipartUploadController {
             @PathVariable String uploadId,
             @RequestBody ImageUploadCompleteReqDto request) {
         Long userId = currentUser.getUser();
-
         return ApiResponse.success(uploadCompleteService.completeUpload(uploadId, request, userId));
     }
 }

@@ -63,6 +63,10 @@ public class ImageUploadInitServiceImpl implements ImageUploadInitService {
         if (!ALLOWED_MIME_TYPES.contains(request.getMimeType())) {
             throw new ParamIllegalException("mimeType只允许image/png或image/jpeg");
         }
+        /*
+        * 校验sha256格式，比对入参和配置中的参数
+        * 请求中的chunkSize和totalChunks，用于校验前后端参数的一致性
+        * */
         String requestSha256 = request.getSha256();
         fileUtil.isSha256Valid(requestSha256);
         Integer chunkSize = request.getChunkSize();
@@ -78,9 +82,7 @@ public class ImageUploadInitServiceImpl implements ImageUploadInitService {
         if (dotIndex < 0 || dotIndex == safeOriginalName.length() - 1) {
             throw new ParamIllegalException("文件名缺少有效扩展名");
         }
-        int expectedTotalChunks = Math.toIntExact(
-                ((request.getFileSize() - 1) / imageUploadProperties.getChunkSize()) + 1
-        );
+        int expectedTotalChunks = Math.toIntExact(((request.getFileSize() - 1) / imageUploadProperties.getChunkSize()) + 1);
         String extension = safeOriginalName.substring(dotIndex + 1).toLowerCase(Locale.ROOT);
         if (!ALLOWED_EXTENSIONS.contains(extension)) {
             throw new ParamIllegalException("文件扩展名只允许png、jpg或jpeg");

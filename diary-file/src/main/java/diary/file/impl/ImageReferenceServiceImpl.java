@@ -94,7 +94,6 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
         if (!Objects.equals(imageUpdated, imageIds.size())) {
             throw new ConflictException("图片绑定状态更新数量不一致");
         }
-        thumbnailMapper.updateBoundStatusByImageIds(imageIds, userId, ImageBoundStatusEnum.BOUND.name());
 
         for (Map.Entry<Long, ImageUsageTypeEnum> entry : requested.entrySet()) {
             if (entry.getValue() == ImageUsageTypeEnum.COVER) {
