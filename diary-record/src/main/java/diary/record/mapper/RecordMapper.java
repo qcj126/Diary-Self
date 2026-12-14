@@ -12,4 +12,8 @@ public interface RecordMapper {
             @Param("clientReqId") String clientReqId,
             @Param("coupleId") Long coupleId
     );
+
+    RecordPO selectRecordByIdAndCoupleId(RecordPO recordPO);
+
+    int updateRecord(RecordPO recordPO);
 }

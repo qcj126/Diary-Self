@@ -13,25 +13,26 @@
         <result column="mood_index" property="moodIndex"/>
         <result column="event_time" property="eventTime"/>
         <result column="sha256" property="sha256"/>
+        <result column="version_id" property="versionId"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="RecordColumns">
         id, couple_id, worker_id, client_req_id, address, city_name,
-        description, mood_index, event_time, sha256, create_time, update_time
+        description, mood_index, event_time, sha256, version_id, create_time, update_time
     </sql>
 
     <insert id="insertRecord" parameterType="diary.record.entity.po.RecordPO">
         INSERT INTO record (
             id, couple_id, worker_id, client_req_id,
             address, city_name, description, mood_index, event_time,
-            sha256
+            sha256, version_id
         )
         VALUES (
             #{id}, #{coupleId}, #{workerId}, #{clientReqId},
             #{address}, #{cityName}, #{description}, #{moodIndex}, #{eventTime},
-            #{sha256}
+            #{sha256}, 0
         )
     </insert>
 
@@ -39,4 +40,38 @@
         select <include refid="RecordColumns"/>
         from record where client_req_id = #{clientReqId} and couple_id = #{coupleId}
     </select>
+
+    <select id="selectRecordByIdAndCoupleId" resultMap="RecordResultMap">
+        SELECT <include refid="RecordColumns"/>
+        FROM record
+        WHERE id = #{id}
+          AND couple_id = #{coupleId}
+        LIMIT 1
+    </select>
+
+    <update id="updateRecord">
+        UPDATE record
+        <set>
+            <if test="address != null">
+                address = #{address},
+            </if>
+            <if test="cityName != null">
+                city_name = #{cityName},
+            </if>
+            <if test="description != null">
+                description = #{description},
+            </if>
+            <if test="moodIndex != null">
+                mood_index = #{moodIndex},
+            </if>
+            <if test="eventTime != null">
+                event_time = #{eventTime},
+            </if>
+            version_id = version_id + 1,
+            update_time = CURRENT_TIMESTAMP
+        </set>
+        WHERE id = #{id}
+          AND couple_id = #{coupleId}
+          AND version_id = #{versionId}
+    </update>
 </mapper>

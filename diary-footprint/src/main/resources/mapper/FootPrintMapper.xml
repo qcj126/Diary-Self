@@ -16,6 +16,7 @@
         <result property="clientReqId"          column="client_req_id"/>
         <result property="workerId"             column="worker_id"/>
         <result property="sha256"               column="sha256"/>
+        <result property="versionId"            column="version_id"/>
         <result property="createTime"           column="create_time"/>
         <result property="updateTime"           column="update_time"/>
     </resultMap>
@@ -23,13 +24,13 @@
 
     <sql id="FootPrintColumns">
         id, couple_id, site_name, address, longitude, latitude, province_name, city_name, visit_time,
-        image_id, client_req_id, worker_id, sha256, create_time, update_time
+        image_id, client_req_id, worker_id, sha256, create_time, update_time, version_id
     </sql>
 
     <insert id="insertFootPrint">
-        insert into foot_print (id, couple_id, site_name, address, longitude, latitude, worker_id,
+        insert into foot_print (id, couple_id, site_name, address, longitude, latitude, worker_id, version_id,
                                 province_name, city_name, visit_time, image_id, client_req_id, sha256)
-        values (#{id}, #{coupleId}, #{siteName}, #{address}, #{longitude}, #{latitude}, #{workerId},
+        values (#{id}, #{coupleId}, #{siteName}, #{address}, #{longitude}, #{latitude}, #{workerId}, #{versionId},
                 #{provinceName}, #{cityName}, #{visitTime}, #{imageId}, #{clientReqId}, #{sha256})
     </insert>
 
@@ -74,11 +75,13 @@
             <if test="toPO.imageId != null">
                 image_id = #{toPO.imageId},
             </if>
-            update_time = now()
+            update_time = now(), version_id = version_id + 1
         </set>
         where client_req_id = #{clientReqId}
         and couple_id = #{coupleId}
         and update_time = #{updateTime}
+        and version_id = #{versionId}
+        and id = #{id}
     </update>
 
     <select id="queryFootPrintPage" resultMap="FootPrintResultMap">

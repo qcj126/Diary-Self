@@ -10,6 +10,7 @@ CREATE TABLE record
     mood_index    INT             NULL COMMENT '心情索引',
     event_time    DATETIME        NULL COMMENT '事件时间',
     sha256        CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT '业务内容SHA-256(hex)，用于幂等比对',
+    version_id    INT UNSIGNED DEFAULT 0 NOT NULL COMMENT '乐观锁版本号',
     create_time   DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL COMMENT '创建时间',
     update_time   DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL COMMENT '更新时间',
     PRIMARY KEY (id),

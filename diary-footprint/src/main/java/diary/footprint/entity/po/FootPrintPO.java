@@ -53,6 +53,9 @@ public class FootPrintPO {
     // sha256检测内容一致
     private String sha256;
 
+    // 版本id
+    private Integer versionId;
+
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }

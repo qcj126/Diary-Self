@@ -32,7 +32,11 @@ public class RecordController {
 
     // 删除一条共同记录
 
-    // 修改一条共同记录
+    // 修改一条共同记录的基础字段；图片与缩略图不在此接口处理
+    @PostMapping("/update")
+    public ApiResponse<String> updateRecord(@RequestBody RecordDTO recordDTO) {
+        return ApiResponse.success(updateService.updateRecord(recordDTO));
+    }
 
     // 查询一条共同记录
 

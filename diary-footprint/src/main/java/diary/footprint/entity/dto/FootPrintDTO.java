@@ -42,4 +42,7 @@ public class FootPrintDTO {
 
     // 幂等请求code
     private String clientReqId;
+
+    // 版本号
+    private Integer versionId;
 }

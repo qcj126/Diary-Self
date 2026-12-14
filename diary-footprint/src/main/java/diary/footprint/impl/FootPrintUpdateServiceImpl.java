@@ -1,5 +1,6 @@
 package diary.footprint.impl;
 
+import diary.common.exception.ConflictException;
 import diary.common.exception.NullResultException;
 import diary.common.exception.ParamIllegalException;
 import diary.footprint.entity.convert.DTOConvertToPO;
@@ -36,23 +37,21 @@ public class FootPrintUpdateServiceImpl implements FootPrintUpdateService {
         String clientReqId = footPrintDTO.getClientReqId();
         Long coupleId = footPrintDTO.getCoupleId();
         FootPrintPO toPO = DTOConvertToPO.convertToPO(footPrintDTO);
-        // 最多重试一次，如果更新依旧失败，则告诉用户刷新页面后重试
-        for (int i = 0; i < 2; i++) {
-            FootPrintPO po = footPrintMapper.selectFootPrint(clientReqId, coupleId);
-            if (po == null) {
-                throw new NullResultException("查询到的足迹数据为空" + "，请求id：" + clientReqId + ", 情侣id：" + coupleId);
-            }
-            LocalDateTime updateTime = po.getUpdateTime();
-            if (updateTime == null) {
-                throw new NullResultException("查询到的更新时间为空" + "，请求id：" + clientReqId + ", 情侣id：" + coupleId);
-            }
-            // 更新时带上更新时间，如果更新行数为0，则证明对象已更新过此条消息，则需要重新查询数据
-            int cnt = footPrintMapper.updateFootPrint(clientReqId, coupleId, updateTime, toPO);
-            if (cnt == 1) {
-                return "数据更新成功";
-            }
+        // 如果更新依旧失败，则告诉用户刷新页面后重试
+        FootPrintPO po = footPrintMapper.selectFootPrint(clientReqId, coupleId);
+        if (po == null) {
+            throw new NullResultException("查询到的足迹数据为空" + "，请求id：" + clientReqId + ", 情侣id：" + coupleId);
         }
-        return "数据更新失败，请刷新页面后重试";
+        LocalDateTime updateTime = po.getUpdateTime();
+        if (updateTime == null) {
+            throw new NullResultException("查询到的更新时间为空" + "，请求id：" + clientReqId + ", 情侣id：" + coupleId);
+        }
+        // 更新时带上更新时间，如果更新行数为0，则证明对象已更新过此条消息，则需要重新查询数据
+        int cnt = footPrintMapper.updateFootPrint(clientReqId, coupleId, updateTime, toPO);
+        if (cnt != 1) {
+            throw new ConflictException("足迹已被其他操作修改，请刷新后重试");
+        }
+        return "数据更新成功";
     }
 
     private void validateParams(FootPrintDTO dto) {

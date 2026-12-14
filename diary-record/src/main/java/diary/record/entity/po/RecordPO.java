@@ -2,11 +2,15 @@ package diary.record.entity.po;
 
 import lombok.Builder;
 import lombok.Data;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class RecordPO {
     private Long id;
 
@@ -27,6 +31,8 @@ public class RecordPO {
     private LocalDateTime eventTime;
 
     private String sha256;
+
+    private Integer versionId;
 
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

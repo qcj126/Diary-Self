@@ -27,4 +27,7 @@ public class RecordDTO {
 
     private List<Long> imageIds;
 
+    /** 乐观锁版本号；修改记录时必填。 */
+    private Integer versionId;
+
 }

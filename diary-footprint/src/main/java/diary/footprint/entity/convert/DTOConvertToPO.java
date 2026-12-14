@@ -19,6 +19,7 @@ public class DTOConvertToPO {
                 .visitTime(footPrintDTO.getVisitTime())
                 .imageId(footPrintDTO.getImageId())
                 .clientReqId(footPrintDTO.getClientReqId())
+                .versionId(footPrintDTO.getVersionId())
                 .workerId("diary-footprint-" + UUID.randomUUID())
                 .build();
     }

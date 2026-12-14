@@ -16,6 +16,7 @@ public class DTOConvertToPO {
                 .description(dto.getDescription())
                 .moodIndex(dto.getMoodIndex())
                 .eventTime(dto.getEventTime())
+                .versionId(dto.getVersionId())
                 .workerId("diary-record-" + UUID.randomUUID())
                 .build();
     }
