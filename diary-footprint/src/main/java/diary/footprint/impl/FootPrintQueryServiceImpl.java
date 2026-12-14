@@ -17,7 +17,7 @@ import java.util.List;
 @Slf4j
 @RequiredArgsConstructor
 public class FootPrintQueryServiceImpl implements FootPrintQueryService {
-    private FootPrintMapper footPrintMapper;
+    private final FootPrintMapper footPrintMapper;
 
     @Override
     public List<FootPrintVO> queryFootPrint(Integer pageIndex, Integer pageSize, Long coupleId) {

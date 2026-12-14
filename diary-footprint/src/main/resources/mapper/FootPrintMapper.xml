@@ -15,18 +15,22 @@
         <result property="imageId"              column="image_id"/>
         <result property="clientReqId"          column="client_req_id"/>
         <result property="workerId"             column="worker_id"/>
+        <result property="sha256"               column="sha256"/>
         <result property="createTime"           column="create_time"/>
         <result property="updateTime"           column="update_time"/>
     </resultMap>
 
 
     <sql id="FootPrintColumns">
-        id, couple_id, site_name, address, longitude, latitude, province_name, city_name, visit_time, image_id, create_time, update_time
+        id, couple_id, site_name, address, longitude, latitude, province_name, city_name, visit_time,
+        image_id, client_req_id, worker_id, sha256, create_time, update_time
     </sql>
 
     <insert id="insertFootPrint">
-        insert into foot_print(id, couple_id, site_name, address, longitude, latitude, province_name, city_name, visit_time, image_id)
-            values (#{id}, #{couple_id}, #{size_name}, #{address}, #{longitude}, #{latitude}, #{province_name}, #{city_name}, #{visit_time}, #{image_id})
+        insert into foot_print (id, couple_id, site_name, address, longitude, latitude, worker_id,
+                                province_name, city_name, visit_time, image_id, client_req_id, sha256)
+        values (#{id}, #{coupleId}, #{siteName}, #{address}, #{longitude}, #{latitude}, #{workerId},
+                #{provinceName}, #{cityName}, #{visitTime}, #{imageId}, #{clientReqId}, #{sha256})
     </insert>
 
     <select id="selectFootPrint" resultMap="FootPrintResultMap">

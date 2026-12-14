@@ -41,6 +41,9 @@ public class RecordAddServiceImpl implements RecordAddService {
     private final RecordMapper recordMapper;
     private final CurrentUser currentUser;
 
+    /*
+    * 幂等请求内容指纹，若请求发生冲突，那么sha256会比较两份数据的hash来判断是否是相同数据的提交
+    * */
     @Override
     public InsertStatusVO insertRecord(RecordDTO recordDTO) {
         validateParams(recordDTO);

@@ -3,6 +3,8 @@ package diary.record.entity.convert;
 import diary.record.entity.dto.RecordDTO;
 import diary.record.entity.po.RecordPO;
 
+import java.util.UUID;
+
 public class DTOConvertToPO {
     public static RecordPO convertToPO(RecordDTO dto) {
         return RecordPO.builder()
@@ -14,6 +16,7 @@ public class DTOConvertToPO {
                 .description(dto.getDescription())
                 .moodIndex(dto.getMoodIndex())
                 .eventTime(dto.getEventTime())
+                .workerId("diary-record-" + UUID.randomUUID())
                 .build();
     }
 }

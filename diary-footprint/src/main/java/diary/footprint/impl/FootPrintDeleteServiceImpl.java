@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 public class FootPrintDeleteServiceImpl implements FootPrintDeleteService {
-    private FootPrintMapper footPrintMapper;
+    private final FootPrintMapper footPrintMapper;
 
     @Override
     public DeleteStatusVO deleteFootPrint(List<Map<String, String>> req) {

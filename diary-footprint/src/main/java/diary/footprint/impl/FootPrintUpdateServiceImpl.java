@@ -27,7 +27,7 @@ import static diary.footprint.consts.fpConst.SITENAME_LENGTH;
 @Slf4j
 @RequiredArgsConstructor
 public class FootPrintUpdateServiceImpl implements FootPrintUpdateService {
-    private FootPrintMapper footPrintMapper;
+    private final FootPrintMapper footPrintMapper;
 
     @Override
     public String updateFootPrint(FootPrintDTO footPrintDTO) {
