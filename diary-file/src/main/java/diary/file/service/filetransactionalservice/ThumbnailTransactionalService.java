@@ -8,6 +8,4 @@ public interface ThumbnailTransactionalService {
 
     void recordPermanentFailure(Long imageId, ThumbnailPO failedThumbnail);
 
-    /** 兼容历史误发事件：无需缩略图的UPLOADED图片直接收敛到READY。 */
-    void confirmReadyWithoutThumbnail(Long imageId);
 }

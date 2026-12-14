@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="diary.file.mapper.ImageReferenceMapper">
+    <resultMap id="ImageReferenceResultMap" type="diary.file.entity.po.ImageReferencePO">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="imageId" column="image_id"/>
+        <result property="businessType" column="business_type"/>
+        <result property="businessId" column="business_id"/>
+        <result property="usageType" column="usage_type"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <select id="selectExact" resultMap="ImageReferenceResultMap">
+        SELECT id, user_id, image_id, business_type, business_id, usage_type, create_time, update_time
+        FROM image_reference
+        WHERE user_id = #{userId}
+          AND image_id = #{imageId}
+          AND business_type = #{businessType}
+          AND business_id = #{businessId}
+          AND usage_type = #{usageType}
+        LIMIT 1
+    </select>
+
+    <insert id="insert">
+        INSERT INTO image_reference (id, user_id, image_id, business_type, business_id, usage_type)
+        VALUES (#{id}, #{userId}, #{imageId}, #{businessType}, #{businessId}, #{usageType})
+    </insert>
+</mapper>

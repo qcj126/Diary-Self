@@ -1,0 +1,15 @@
+spring:
+  config:
+    import:
+      # 服务自身配置，数据库、端口、Seata 事务组等放在 Nacos 的 diary-ledger.yaml 中。
+      - optional:nacos:diary-ledger.yaml?group=DEFAULT_GROUP&namespace=b78c8d52-3fc3-4276-9cbb-0f2efd326481
+      # 公共配置。
+      - optional:nacos:common.yaml?group=DEFAULT_GROUP&namespace=b78c8d52-3fc3-4276-9cbb-0f2efd326481&refreshEnabled=true
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 192.168.5.201:8848
+        namespace: b78c8d52-3fc3-4276-9cbb-0f2efd326481
+      config:
+        server-addr: 192.168.5.201:8848
+        namespace: b78c8d52-3fc3-4276-9cbb-0f2efd326481

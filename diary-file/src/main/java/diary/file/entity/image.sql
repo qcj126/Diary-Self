@@ -7,7 +7,6 @@ create table image
     file_size     bigint unsigned                      not null comment '文件大小（字节）',
     original_name varchar(255)                         not null comment '原始文件名',
     mime_type     varchar(100)                         not null comment 'MIME类型，如 image/jpeg',
-    type          int                                  not null comment '图片类型 ',
     deleted       tinyint(1) default 0                 not null comment '是否删除：0-否 1-是',
     status        int                                  not null comment '状态：1200 上传中 1100 失败 1000 成功',
     object_key    varchar(255)                         not null comment '对象存储的key',
@@ -23,13 +22,17 @@ create index idx_images_user_id
 alter table image add sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL comment '文件SHA-256(hex)';
 alter table image add width INT UNSIGNED NULL comment '图片宽度';
 alter table image add height INT UNSIGNED NULL comment '图片高度';
-CREATE UNIQUE INDEX uk_image_user_type_sha256 ON image(user_id, type, sha256);
+CREATE UNIQUE INDEX uk_image_user_sha256 ON image(user_id, sha256);
+
+alter table image add is_bound varchar(20) default 'TEMP' comment '图片与记录绑定状态';
+alter table image add expire_time datetime default 现在时间 + 24小时 comment '图片过期时间';
 
 
 CREATE TABLE `thumbnail` (
                              `id`          BIGINT UNSIGNED NOT NULL ,
                              `image_id`    BIGINT UNSIGNED NOT NULL COMMENT '关联业务图片ID',
                              `user_id`     BIGINT UNSIGNED NOT NULL COMMENT '所属用户',
+                             `is_bound`    VARCHAR(20)     NOT NULL COMMENT '图片绑定状态',
                              `file_size`   BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '文件大小(字节)',
                              `mime_type`   VARCHAR(32)     NOT NULL DEFAULT '' COMMENT 'MIME类型',
                              `width`       INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT '宽度(px)',
@@ -45,6 +48,30 @@ CREATE TABLE `thumbnail` (
                              KEY `idx_user_id`          (`user_id`),
                              KEY `idx_status`           (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='缩略图表';
+
+CREATE TABLE `image_reference` (
+                                   `id`                 BIGINT UNSIGNED NOT NULL COMMENT '主键（雪花算法）',
+                                   `user_id`            BIGINT UNSIGNED NOT NULL COMMENT '图片所属用户',
+                                   `image_id`           BIGINT UNSIGNED NOT NULL COMMENT '原图ID',
+                                   `business_type`      VARCHAR(32) NOT NULL COMMENT '业务类型：RECORD/FOOTPRINT',
+                                   `business_id`        BIGINT UNSIGNED NOT NULL COMMENT '业务主键',
+                                   `usage_type`         VARCHAR(32) NOT NULL COMMENT '引用用途：COVER/CONTENT',
+                                   `cover_business_key` VARCHAR(100)
+                                       GENERATED ALWAYS AS (
+                                           CASE WHEN `usage_type` = 'COVER'
+                                               THEN CONCAT(`business_type`, ':', `business_id`)
+                                               ELSE NULL END
+                                           ) STORED COMMENT '封面唯一约束辅助列',
+                                   `create_time`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                   `update_time`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                                   PRIMARY KEY (`id`),
+                                   UNIQUE KEY `uk_image_business_usage`
+                                       (`image_id`, `business_type`, `business_id`, `usage_type`),
+                                   UNIQUE KEY `uk_one_cover_per_business` (`user_id`, `cover_business_key`),
+                                   KEY `idx_reference_business` (`business_type`, `business_id`),
+                                   KEY `idx_reference_image_id` (`image_id`),
+                                   KEY `idx_reference_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='图片统一业务引用表';
 
 CREATE TABLE `image_upload_session` (
                                         `upload_id`     VARCHAR(64)     NOT NULL COMMENT '上传会话ID(主键)',

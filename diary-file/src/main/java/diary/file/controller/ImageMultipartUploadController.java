@@ -56,8 +56,7 @@ public class ImageMultipartUploadController {
     @PostMapping(value = "/{uploadId}/complete", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ApiResponse<ImageUploadCompleteVO> completeUpload(
             @PathVariable String uploadId,
-            @RequestBody ImageUploadCompleteReqDto request
-    ) {
+            @RequestBody ImageUploadCompleteReqDto request) {
         Long userId = currentUser.getUser();
 
         return ApiResponse.success(uploadCompleteService.completeUpload(uploadId, request, userId));

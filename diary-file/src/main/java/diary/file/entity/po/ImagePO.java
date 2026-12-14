@@ -31,10 +31,6 @@ public class ImagePO {
     @NotNull
     private String mimeType;
 
-    /** 图片所属业务分类，编码定义见 ImageTypeEnum */
-    @NotNull
-    private Integer type;
-
     /** 是否删除：0-否 1-是 */
     @NotNull
     private Integer deleted;
@@ -51,6 +47,12 @@ public class ImagePO {
 
     /** 图片高度(px) */
     private Integer height;
+
+    /** 图片绑定状态 */
+    private String isBound;
+
+    /** 图片过期时间 */
+    private LocalDateTime expireTime;
 
     /** 上传时间 */
     private LocalDateTime createTime;

@@ -4,15 +4,12 @@ import diary.common.exception.ConflictException;
 import diary.common.exception.ParamIllegalException;
 import diary.file.entity.po.ImagePO;
 import diary.file.entity.po.ImageUploadSessionPO;
-import diary.file.entity.mq.po.FileMqOutboxPO;
 import diary.file.enums.ImageStatusEnum;
-import diary.file.enums.ImageTypeEnum;
+import diary.file.enums.ImageBoundStatusEnum;
 import diary.file.enums.ImageUploadSessionStatusEnum;
-import diary.file.mapper.FileMqOutboxMapper;
 import diary.file.mapper.ImageMapper;
 import diary.file.mapper.ImageUploadSessionMapper;
 import diary.file.mapper.ImageUploadChunkMapper;
-import diary.file.mq.outbox.ImageUploadedOutboxFactory;
 import diary.file.service.filetransactionalservice.ImageTransactionalService;
 import diary.file.state.ImageStatusTransitionPolicy;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
 
-import static diary.file.consts.FileMqProtocolConst.IMAGE_UPLOADED_EVENT_TYPE;
 
 @Service
 @RequiredArgsConstructor
@@ -30,8 +26,6 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
     private final ImageUploadSessionMapper sessionMapper;
     private final ImageUploadChunkMapper chunkMapper;
     private final ImageStatusTransitionPolicy transitionPolicy;
-    private final FileMqOutboxMapper outboxMapper;
-    private final ImageUploadedOutboxFactory outboxFactory;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -52,8 +46,8 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
     @Transactional(rollbackFor = Exception.class)
     public void completeMultipartUpload(String uploadId, Long userId, Long imageId) {
         /*
-         * 锁定上传会话，串行化同一图片的“完成上传”和“补写缺失Outbox”流程。
-         * 多实例并发仍由数据库行锁、状态/版本CAS和唯一索引共同保证。
+         * 锁定上传会话，串行化同一图片的完成上传流程。
+         * 上传完成只进入READY_UNBOUND；业务绑定封面时才创建缩略图Outbox。
          */
         ImageUploadSessionPO session = sessionMapper.selectByUploadIdAndUserIdForUpdate(uploadId, userId);
         ImagePO image = imageMapper.selectForUploadByIdAndUserId(imageId, userId);
@@ -63,18 +57,8 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
         }
 
         ImageStatusEnum imageStatus = ImageStatusEnum.fromCode(image.getStatus());
-        boolean thumbnailRequired = ImageTypeEnum.fromCode(image.getType()).isThumbnailRequired();
-
         if (Objects.equals(session.getStatus(), ImageUploadSessionStatusEnum.COMPLETED.getCode())) {
-            if (thumbnailRequired && (imageStatus == ImageStatusEnum.UPLOADED || imageStatus == ImageStatusEnum.READY)) {
-                ensureImageUploadedOutbox(image);
-                return;
-            }
-            if (!thumbnailRequired && imageStatus == ImageStatusEnum.UPLOADED) {
-                markReadyWithoutThumbnail(image);
-                return;
-            }
-            if (!thumbnailRequired && imageStatus == ImageStatusEnum.READY) return;
+            if (imageStatus == ImageStatusEnum.READY) return;
             throw new ConflictException("会话已完成，但图片状态不一致");
         }
 
@@ -83,12 +67,17 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
         }
 
         if (imageStatus == ImageStatusEnum.UPLOADING) {
-            ImageStatusEnum targetStatus = thumbnailRequired ? ImageStatusEnum.UPLOADED : ImageStatusEnum.READY;
+            ImageStatusEnum targetStatus = ImageStatusEnum.READY;
             if (!transitionPolicy.canTransition(imageStatus, targetStatus)) {
                 throw new ConflictException("图片状态不允许迁移到" + targetStatus.name());
             }
 
-            int imageUpdated = imageMapper.updateStatusIfCurrent(imageId, imageStatus.getCode(), targetStatus.getCode());
+            int imageUpdated = imageMapper.completeUploadIfCurrent(
+                    imageId,
+                    imageStatus.getCode(),
+                    targetStatus.getCode(),
+                    ImageBoundStatusEnum.READY_UNBOUND.name()
+            );
 
             if (imageUpdated != 1) {
                 throw new ConflictException("图片状态并发更新冲突");
@@ -104,14 +93,6 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
 
         if (sessionUpdated != 1) {
             throw new ConflictException("上传会话最终状态并发更新冲突");
-        }
-
-        /*
-         * Outbox插入和两项状态更新属于同一个本地事务。这里不能发送RocketMQ，
-         * 任意数据库操作失败都会让session、image和Outbox一起回滚。
-         */
-        if (thumbnailRequired) {
-            ensureImageUploadedOutbox(image);
         }
     }
 
@@ -214,28 +195,4 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
         return chunkMapper.deleteOrphans(limit);
     }
 
-    private void ensureImageUploadedOutbox(ImagePO image) {
-        FileMqOutboxPO existing = outboxMapper.selectByImageIdAndEventType(
-                image.getId(), IMAGE_UPLOADED_EVENT_TYPE
-        );
-        if (existing != null) {
-            outboxFactory.validateExisting(existing, image);
-            return;
-        }
-
-        FileMqOutboxPO created = outboxFactory.create(image);
-        int inserted = outboxMapper.insert(created);
-        if (inserted != 1) {
-            throw new IllegalStateException("IMAGE_UPLOADED Outbox插入失败, imageId=" + image.getId());
-        }
-    }
-
-    private void markReadyWithoutThumbnail(ImagePO image) {
-        if (!transitionPolicy.canTransition(ImageStatusEnum.UPLOADED, ImageStatusEnum.READY)
-                || imageMapper.updateStatusIfCurrent(
-                image.getId(), ImageStatusEnum.UPLOADED.getCode(), ImageStatusEnum.READY.getCode()
-        ) != 1) {
-            throw new ConflictException("无需缩略图的图片READY状态恢复失败");
-        }
-    }
 }

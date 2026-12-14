@@ -25,7 +25,7 @@ public class ImageOutboxPublisher {
     private final OutboxTransactionalService fileTransactionalService;
     private final RocketMQClientTemplate rocketMQClientTemplate;
 
-    @Scheduled(fixedDelayString = "${diary.file.rocketmq.publisher-interval-ms:10000}")
+    @Scheduled(fixedDelayString = "${diary.file.rocketmq.publisher-interval-ms:30000}")
     public void publishUploadedImageMessages() {
         // 先尝试恢复超时的RETRY_WAIT状态的outbox消息
         List<FileMqOutboxPO> timeoutOutboxPOS = fileMqOutboxMapper.selectTimedOutSendingBatch(fileMqProperties.getOutboxSendingTimeoutSeconds(), fileMqProperties.getPublisherBatchSize());

@@ -6,6 +6,7 @@
         <id property="id" column="id"/>
         <result property="imageId" column="image_id"/>
         <result property="userId" column="user_id"/>
+        <result property="isBound" column="is_bound"/>
         <result property="fileSize" column="file_size"/>
         <result property="mimeType" column="mime_type"/>
         <result property="width" column="width"/>
@@ -18,16 +19,16 @@
     </resultMap>
 
     <sql id="thumbnailColumns">
-        id, image_id, user_id, file_size, mime_type, width, height,
+        id, image_id, user_id, is_bound, file_size, mime_type, width, height,
         object_key, status, deleted, create_time, update_time
     </sql>
 
     <insert id="insert">
         INSERT INTO thumbnail (
-            id, image_id, user_id, file_size, mime_type, width, height,
+            id, image_id, user_id, is_bound, file_size, mime_type, width, height,
             object_key, status, deleted
         ) VALUES (
-            #{id}, #{imageId}, #{userId}, #{fileSize}, #{mimeType},
+            #{id}, #{imageId}, #{userId}, #{isBound}, #{fileSize}, #{mimeType},
             #{width}, #{height}, #{objectKey}, #{status}, #{deleted}
         )
     </insert>
@@ -51,11 +52,11 @@
 
     <!--
       卡片页批量查询必须一次完成用户、原图状态、类型和缩略图状态校验，
-      避免按图片逐条查询造成N+1。imageTypes由ImageTypeEnum统一提供。
+      避免按图片逐条查询造成N+1。
     -->
     <select id="selectReadyByImageIdsAndUserId" resultMap="ThumbnailResultMap">
         SELECT
-            t.id, t.image_id, t.user_id, t.file_size, t.mime_type, t.width, t.height,
+            t.id, t.image_id, t.user_id, t.is_bound, t.file_size, t.mime_type, t.width, t.height,
             t.object_key, t.status, t.deleted, t.create_time, t.update_time
         FROM thumbnail t
         INNER JOIN image i ON i.id = t.image_id AND i.user_id = t.user_id
@@ -64,10 +65,6 @@
           AND t.status = #{thumbnailStatus}
           AND i.deleted = 0
           AND i.status = #{imageStatus}
-          AND i.type IN
-          <foreach collection="imageTypes" item="imageType" open="(" separator="," close=")">
-              #{imageType}
-          </foreach>
           AND t.image_id IN
           <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
               #{imageId}
@@ -85,7 +82,8 @@
 
     <update id="updateIfStatus">
         UPDATE thumbnail
-        SET file_size = #{thumbnail.fileSize},
+        SET is_bound = #{thumbnail.isBound},
+            file_size = #{thumbnail.fileSize},
             mime_type = #{thumbnail.mimeType},
             width = #{thumbnail.width},
             height = #{thumbnail.height},
@@ -96,5 +94,17 @@
           AND user_id = #{thumbnail.userId}
           AND deleted = 0
           AND status = #{expectedStatus}
+    </update>
+
+    <update id="updateBoundStatusByImageIds">
+        UPDATE thumbnail
+        SET is_bound = #{boundStatus},
+            update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+          AND deleted = 0
+          AND image_id IN
+        <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
     </update>
 </mapper>

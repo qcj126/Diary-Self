@@ -8,9 +8,9 @@ public enum ImageStatusEnum {
     /*
     *   原状态	            可迁移状态
     *   PENDING_UPLOAD	    UPLOADING、`UPLOAD_FAILED`
-    *   UPLOADING	        UPLOADED、`RETRY_WAIT`、`UPLOAD_FAILED`
+    *   UPLOADING	        READY、`RETRY_WAIT`、`UPLOAD_FAILED`
     *   RETRY_WAIT	        UPLOADING、`UPLOAD_FAILED`
-    *   UPLOADED	        READY
+    *   UPLOADED	        READY（兼容历史缩略图链路）
     *   READY	            不允许上传流程再次修改
     *   UPLOAD_FAILED	    默认不自动变化；用户主动重试时可重新创建任务
     * */

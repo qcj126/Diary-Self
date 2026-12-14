@@ -1,5 +1,8 @@
 package diary.diaryai.exceptions;
 
+import diary.common.exception.RemoteBusinessException;
+import diary.common.exception.RemoteCallException;
+import diary.common.exception.RemoteUnavailableException;
 import diary.common.result.ApiResponse;
 import feign.FeignException;
 import feign.RetryableException;
@@ -36,8 +39,8 @@ public class AiExceptionHandler {
     /**
      * 关联的食谱、饮食或恋爱记录不存在/不可用时，明确告诉客户端该请求无法被受理。
      */
-    @ExceptionHandler(UpstreamBusinessException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUpstreamBusiness(UpstreamBusinessException exception) {
+    @ExceptionHandler(RemoteBusinessException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUpstreamBusiness(RemoteBusinessException exception) {
         log.warn("AI 提交被上游业务拒绝, methodKey={}, status={}",
                 exception.getMethodKey(), exception.getUpstreamStatus());
         return failure(HttpStatus.UNPROCESSABLE_ENTITY, "关联业务数据不存在或不可用");
@@ -46,8 +49,8 @@ public class AiExceptionHandler {
     /**
      * 上游限流或临时不可用时返回 503，调用方可携带原 clientRequestId 稍后重试。
      */
-    @ExceptionHandler(UpstreamUnavailableException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUpstreamUnavailable(UpstreamUnavailableException exception) {
+    @ExceptionHandler(RemoteUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUpstreamUnavailable(RemoteUnavailableException exception) {
         log.warn("AI 上游服务暂不可用, methodKey={}, status={}",
                 exception.getMethodKey(), exception.getUpstreamStatus());
         return failure(HttpStatus.SERVICE_UNAVAILABLE, "关联服务暂不可用，请稍后重试");
@@ -56,8 +59,8 @@ public class AiExceptionHandler {
     /**
      * 上游鉴权、协议或未知服务端错误对当前服务而言属于网关调用失败。
      */
-    @ExceptionHandler(UpstreamCallException.class)
-    public ResponseEntity<ApiResponse<Void>> handleUpstreamCall(UpstreamCallException exception) {
+    @ExceptionHandler(RemoteCallException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUpstreamCall(RemoteCallException exception) {
         log.error("AI 上游服务调用失败, methodKey={}, status={}",
                 exception.getMethodKey(), exception.getUpstreamStatus());
         return failure(HttpStatus.BAD_GATEWAY, "关联服务调用失败");
@@ -70,17 +73,17 @@ public class AiExceptionHandler {
      */
     @ExceptionHandler(NoFallbackAvailableException.class)
     public ResponseEntity<ApiResponse<Void>> handleFeignCircuitBreaker(NoFallbackAvailableException exception) {
-        UpstreamBusinessException businessException = findCause(exception, UpstreamBusinessException.class);
+        RemoteBusinessException businessException = findCause(exception, RemoteBusinessException.class);
         if (businessException != null) {
             return handleUpstreamBusiness(businessException);
         }
 
-        UpstreamUnavailableException unavailableException = findCause(exception, UpstreamUnavailableException.class);
+        RemoteUnavailableException unavailableException = findCause(exception, RemoteUnavailableException.class);
         if (unavailableException != null) {
             return handleUpstreamUnavailable(unavailableException);
         }
 
-        UpstreamCallException callException = findCause(exception, UpstreamCallException.class);
+        RemoteCallException callException = findCause(exception, RemoteCallException.class);
         if (callException != null) {
             return handleUpstreamCall(callException);
         }

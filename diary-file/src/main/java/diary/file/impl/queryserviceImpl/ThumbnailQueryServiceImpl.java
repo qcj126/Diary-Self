@@ -5,7 +5,6 @@ import diary.file.entity.po.ImagePO;
 import diary.file.entity.po.ThumbnailPO;
 import diary.file.entity.vo.ImageVO;
 import diary.file.enums.ImageStatusEnum;
-import diary.file.enums.ImageTypeEnum;
 import diary.file.enums.ThumbnailStatusEnum;
 import diary.file.mapper.ImageMapper;
 import diary.file.mapper.ThumbnailMapper;
@@ -16,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -33,14 +31,9 @@ public class ThumbnailQueryServiceImpl implements ThumbnailQueryService {
                 .notNull(userId, "userId")
                 .listNotContainsEmpty(imageIds, "图片ID列表");
         List<Long> distinctImageIds = imageIds.stream().distinct().toList();
-        List<Integer> thumbnailTypes = Arrays.stream(ImageTypeEnum.values())
-                .filter(ImageTypeEnum::isThumbnailRequired)
-                .map(ImageTypeEnum::getCode)
-                .toList();
         List<ThumbnailPO> thumbnails = thumbnailMapper.selectReadyByImageIdsAndUserId(
                 distinctImageIds,
                 userId,
-                thumbnailTypes,
                 ImageStatusEnum.READY.getCode(),
                 ThumbnailStatusEnum.READY.getCode()
         );
@@ -64,8 +57,7 @@ public class ThumbnailQueryServiceImpl implements ThumbnailQueryService {
     private ThumbnailPO findReadyThumbnail(Long imageId, Long userId) {
         ImagePO image = imageMapper.selectForUploadByIdAndUserId(imageId, userId);
         if (image == null
-                || !Objects.equals(image.getStatus(), ImageStatusEnum.READY.getCode())
-                || !ImageTypeEnum.fromCode(image.getType()).isThumbnailRequired()) {
+                || !Objects.equals(image.getStatus(), ImageStatusEnum.READY.getCode())) {
             return null;
         }
         ThumbnailPO thumbnail = thumbnailMapper.selectByImageIdAndUserId(imageId, userId);

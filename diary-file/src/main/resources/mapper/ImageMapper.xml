@@ -9,18 +9,20 @@
         <result property="objectKey" column="object_key"/>
         <result property="originalName" column="original_name"/>
         <result property="mimeType" column="mime_type"/>
-        <result property="type" column="type"/>
         <result property="deleted" column="deleted"/>
         <result property="status" column="status"/>
         <result property="sha256" column="sha256"/>
         <result property="width" column="width"/>
         <result property="height" column="height"/>
+        <result property="isBound" column="is_bound"/>
+        <result property="expireTime" column="expire_time"/>
         <result property="createTime" column="create_time"/>
         <result property="updateTime" column="update_time"/>
     </resultMap>
 
     <sql id="imageColumns">
-        id, user_id, file_size, object_key, original_name, mime_type, type, deleted, status, sha256, width, height, create_time, update_time
+        id, user_id, file_size, object_key, original_name, mime_type, deleted,
+        status, sha256, width, height, is_bound, expire_time, create_time, update_time
     </sql>
 
     <select id="selectLatestTwoImagesForCarousel" resultMap="ImageResultMap">
@@ -50,8 +52,18 @@
         where deleted = 0 and id = #{imageId} and status = #{expectedStatus}
     </update>
 
+    <update id="completeUploadIfCurrent">
+        UPDATE image
+        SET status = #{targetStatus},
+            is_bound = #{boundStatus},
+            update_time = CURRENT_TIMESTAMP
+        WHERE deleted = 0
+          AND id = #{imageId}
+          AND status = #{expectedStatus}
+    </update>
+
     <select id="selectImageStatusesByIdsAndUserId" resultMap="ImageResultMap">
-        select id, status, user_id
+        SELECT <include refid="imageColumns"/>
         from image
         where deleted = 0 and user_id = #{userId} and id IN
         <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
@@ -59,23 +71,21 @@
         </foreach>
     </select>
 
-    <select id="selectReadyByUserIdAndTypeAndSha256" resultMap="ImageResultMap">
+    <select id="selectReadyByUserIdAndSha256" resultMap="ImageResultMap">
         SELECT <include refid="imageColumns"/>
         FROM image
         WHERE user_id = #{userId}
-        AND type = #{type}
         AND sha256 = #{sha256}
         AND deleted = 0
         AND status = 1000
         LIMIT 1
     </select>
 
-    <select id="selectByUserIdAndTypeAndSha256"
+    <select id="selectByUserIdAndSha256"
             resultMap="ImageResultMap">
         SELECT <include refid="imageColumns"/>
         FROM image
         WHERE user_id = #{userId}
-        AND type = #{type}
         AND sha256 = #{sha256}
         AND deleted = 0
         LIMIT 1
@@ -84,15 +94,16 @@
     <insert id="singleAddImageToDb">
         insert into image(
             id, user_id, file_size, object_key, original_name,
-            mime_type, type, deleted, status, sha256,width,height
+            mime_type, deleted, status, sha256, width, height
         ) values (
             #{id}, #{userId}, #{fileSize}, #{objectKey}, #{originalName}, #{mimeType},
-            #{type}, COALESCE(#{deleted}, 0), #{status}, #{sha256}, #{width}, #{height}
+            COALESCE(#{deleted}, 0), #{status}, #{sha256}, #{width}, #{height}
         )
     </insert>
 
     <select id="selectForUploadByIdAndUserId" resultMap="ImageResultMap">
-        select <include refid="imageColumns"/>
+        select
+        <include refid="imageColumns"/>
         from image
         where id = #{imageId}
         AND user_id = #{userId}
@@ -143,5 +154,13 @@
           AND user_id = #{userId}
           AND deleted = 0
           AND status IN (1100, 1200, 1210, 1230)
+    </update>
+
+    <update id="updateIsBound">
+        update image set is_bound = #{bound}, update_time = CURRENT_TIMESTAMP
+        where status = 1000 and deleted = 0 and user_id = #{user} and id in
+            <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+                #{imageId}
+            </foreach>
     </update>
 </mapper>

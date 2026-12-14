@@ -22,6 +22,4 @@ public class ImageUploadInitReqDto {
     /** 客户端计算出的分片总数 */
     private Integer totalChunks;
 
-    /** 图片所属的业务类型编码 */
-    private Integer imageTypeCode;
 }

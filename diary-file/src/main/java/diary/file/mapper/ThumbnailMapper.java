@@ -18,7 +18,6 @@ public interface ThumbnailMapper {
     List<ThumbnailPO> selectReadyByImageIdsAndUserId(
             @Param("imageIds") List<Long> imageIds,
             @Param("userId") Long userId,
-            @Param("imageTypes") List<Integer> imageTypes,
             @Param("imageStatus") int imageStatus,
             @Param("thumbnailStatus") int thumbnailStatus
     );
@@ -36,5 +35,11 @@ public interface ThumbnailMapper {
     int updateIfStatus(
             @Param("thumbnail") ThumbnailPO thumbnail,
             @Param("expectedStatus") int expectedStatus
+    );
+
+    int updateBoundStatusByImageIds(
+            @Param("imageIds") java.util.Set<Long> imageIds,
+            @Param("userId") Long userId,
+            @Param("boundStatus") String boundStatus
     );
 }

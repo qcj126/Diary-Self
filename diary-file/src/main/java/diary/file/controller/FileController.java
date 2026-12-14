@@ -7,6 +7,8 @@ import diary.file.service.OriginalImageService;
 import diary.common.result.ApiResponse;
 import diary.config.logconfig.OperLog;
 import diary.file.service.ImageUploadStatusQueryService;
+import diary.file.service.ImageReferenceService;
+import diary.common.entity.file.dto.ImageReferenceBindDTO;
 import diary.file.service.deleteservice.DeleteService;
 import diary.file.service.queryurlservice.QueryUrlService;
 import diary.file.service.queryurlservice.ThumbnailQueryService;
@@ -22,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/file")
@@ -39,6 +42,14 @@ public class FileController {
     private final ImageUploadStatusQueryService imageUploadStatusQueryService;
 
     private final ThumbnailQueryService thumbnailQueryService;
+
+    private final ImageReferenceService imageReferenceService;
+
+    @OperLog(module = "文件管理", description = "绑定图片业务引用", operationType = "INSERT", saveResult = true)
+    @PostMapping("/references/bind")
+    public ApiResponse<Integer> bindImageReferences(@RequestBody ImageReferenceBindDTO request) {
+        return ApiResponse.success(imageReferenceService.bind(request, currentUser.getUser()));
+    }
 
     @OperLog(module = "文件管理", description = "查询图片访问地址", operationType = "SELECT", saveResult = false)
     @PostMapping("/query/images/urls")

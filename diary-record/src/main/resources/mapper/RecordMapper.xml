@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="diary.record.mapper.RecordMapper">
+    <resultMap id="RecordResultMap" type="diary.record.entity.po.RecordPO">
+        <id column="id" property="id"/>
+        <result column="couple_id" property="coupleId"/>
+        <result column="worker_id" property="workerId"/>
+        <result column="client_req_id" property="clientReqId"/>
+        <result column="address" property="address"/>
+        <result column="city_name" property="cityName"/>
+        <result column="description" property="description"/>
+        <result column="mood_index" property="moodIndex"/>
+        <result column="event_time" property="eventTime"/>
+        <result column="sha256" property="sha256"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="RecordColumns">
+        id, couple_id, worker_id, client_req_id, address, city_name,
+        description, mood_index, event_time, sha256, create_time, update_time
+    </sql>
+
+    <insert id="insertRecord" parameterType="diary.record.entity.po.RecordPO">
+        INSERT INTO record (
+            id, couple_id, worker_id, client_req_id,
+            address, city_name, description, mood_index, event_time,
+            sha256
+        )
+        VALUES (
+            #{id}, #{coupleId}, #{workerId}, #{clientReqId},
+            #{address}, #{cityName}, #{description}, #{moodIndex}, #{eventTime},
+            #{sha256}
+        )
+    </insert>
+
+    <select id="selectRecord" resultMap="RecordResultMap">
+        select <include refid="RecordColumns"/>
+        from record where client_req_id = #{clientReqId} and couple_id = #{coupleId}
+    </select>
+</mapper>

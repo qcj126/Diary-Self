@@ -22,6 +22,9 @@ public class ThumbnailPO {
     /** 所属用户 */
     private Long userId;
 
+    /** 图片绑定状态，与原图保持一致 */
+    private String isBound;
+
     /** 文件大小(字节) */
     private Long fileSize;
 

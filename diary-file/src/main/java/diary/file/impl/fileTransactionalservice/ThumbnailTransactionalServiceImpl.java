@@ -96,21 +96,6 @@ public class ThumbnailTransactionalServiceImpl implements ThumbnailTransactional
         /*历史READY图片保持可访问，仅记录缩略图失败；新链路的UPLOADED图片会进入UPLOAD_FAILED。*/
     }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void confirmReadyWithoutThumbnail(Long imageId) {
-        ImagePO image = requireImage(imageId);
-        ImageStatusEnum status = ImageStatusEnum.fromCode(image.getStatus());
-        if (status == ImageStatusEnum.READY) return;
-        if (status != ImageStatusEnum.UPLOADED
-                || !transitionPolicy.canTransition(status, ImageStatusEnum.READY)
-                || imageMapper.updateStatusIfCurrent(
-                imageId, ImageStatusEnum.UPLOADED.getCode(), ImageStatusEnum.READY.getCode()
-        ) != 1) {
-            throw new ConflictException("无需缩略图的图片READY状态迁移失败");
-        }
-    }
-
     private void persistReadyThumbnail(ThumbnailPO existing, ThumbnailPO expected) {
         if (!Objects.equals(expected.getStatus(), ThumbnailStatusEnum.READY.getCode())) {
             throw new ConflictException("确认缩略图必须使用READY状态");
@@ -183,6 +168,7 @@ public class ThumbnailTransactionalServiceImpl implements ThumbnailTransactional
                 .notNull(thumbnail.getId(), "thumbnailId")
                 .notNull(thumbnail.getImageId(), "thumbnail.imageId")
                 .notNull(thumbnail.getUserId(), "thumbnail.userId")
+                .notEmpty(thumbnail.getIsBound(), "thumbnail.isBound")
                 .notEmpty(thumbnail.getObjectKey(), "thumbnail.objectKey")
                 .notNull(thumbnail.getStatus(), "thumbnail.status");
         if (!Objects.equals(imageId, thumbnail.getImageId())) {
@@ -193,6 +179,9 @@ public class ThumbnailTransactionalServiceImpl implements ThumbnailTransactional
     private void validateImageOwner(ImagePO image, ThumbnailPO thumbnail) {
         if (!Objects.equals(image.getUserId(), thumbnail.getUserId())) {
             throw new ConflictException("缩略图用户与图片用户不一致");
+        }
+        if (!Objects.equals(image.getIsBound(), thumbnail.getIsBound())) {
+            throw new ConflictException("缩略图绑定状态与图片绑定状态不一致");
         }
     }
 
@@ -207,6 +196,7 @@ public class ThumbnailTransactionalServiceImpl implements ThumbnailTransactional
     private boolean readyMetadataMatches(ThumbnailPO existing, ThumbnailPO expected) {
         return Objects.equals(existing.getFileSize(), expected.getFileSize())
                 && Objects.equals(existing.getMimeType(), expected.getMimeType())
+                && Objects.equals(existing.getIsBound(), expected.getIsBound())
                 && Objects.equals(existing.getWidth(), expected.getWidth())
                 && Objects.equals(existing.getHeight(), expected.getHeight());
     }

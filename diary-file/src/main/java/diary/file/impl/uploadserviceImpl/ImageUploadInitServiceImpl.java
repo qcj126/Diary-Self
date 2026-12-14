@@ -8,7 +8,6 @@ import diary.file.entity.po.ImageUploadSessionPO;
 import diary.file.entity.vo.ImageUploadConfigVO;
 import diary.file.entity.vo.ImageUploadInitVO;
 import diary.file.enums.ImageStatusEnum;
-import diary.file.enums.ImageTypeEnum;
 import diary.file.enums.ImageUploadSessionStatusEnum;
 import diary.file.mapper.ImageMapper;
 import diary.file.mapper.ImageUploadChunkMapper;
@@ -54,7 +53,6 @@ public class ImageUploadInitServiceImpl implements ImageUploadInitService {
         MyUtils.check()
                 .notNull(userId, "userId")
                 .notNull(request, "request")
-                .notNull(request.getImageTypeCode(), "imageType")
                 .notNull(request.getFileSize(), "fileSize")
                 .notEmpty(request.getMimeType(), "mimeType")
                 .notEmpty(request.getSha256(), "sha256")
@@ -95,22 +93,20 @@ public class ImageUploadInitServiceImpl implements ImageUploadInitService {
             throw new ParamIllegalException("totalChunks计算错误，期望：" + expectedTotalChunks);
         }
 
-        int imageType = ImageTypeEnum.fromCode(request.getImageTypeCode()).getCode();
-
         /*实现秒传与断点续传的查询*/
-        ImageUploadInitVO uploadInitVO = findExistingUpload(userId, imageType, request.getSha256());
+        ImageUploadInitVO uploadInitVO = findExistingUpload(userId, request.getSha256());
         if (uploadInitVO != null) return uploadInitVO;
 
         /*新增图片与会话数据*/
         try {
             /*初始化OSS并插入image和session*/
-            return createNewUpload(userId, request, imageType, safeOriginalName, extension, expectedTotalChunks);
+            return createNewUpload(userId, request, safeOriginalName, extension, expectedTotalChunks);
         } catch (DuplicateKeyException duplicateKeyException) {
             /*
              * createNewUpload已经Abort了本实例创建的OSS会话。
              * 这里重新查询并发竞争中由另一实例创建的数据。
              */
-            ImageUploadInitVO concurrentResult = findExistingUpload(userId, imageType, request.getSha256());
+            ImageUploadInitVO concurrentResult = findExistingUpload(userId, request.getSha256());
 
             if (concurrentResult != null) return concurrentResult;
 
@@ -134,9 +130,9 @@ public class ImageUploadInitServiceImpl implements ImageUploadInitService {
     }
 
     /*实现 READY 秒传与断点续传查询*/
-    private ImageUploadInitVO findExistingUpload(Long userId, Integer imageType, String sha256) {
+    private ImageUploadInitVO findExistingUpload(Long userId, String sha256) {
         /*查询同用户、同类型、同SHA且状态为READY的图片*/
-        ImagePO imagePO = imageMapper.selectReadyByUserIdAndTypeAndSha256(userId, imageType, sha256);
+        ImagePO imagePO = imageMapper.selectReadyByUserIdAndSha256(userId, sha256);
 
         /*有ready图片时，直接返回结果*/
         if (imagePO != null) {
@@ -149,7 +145,7 @@ public class ImageUploadInitServiceImpl implements ImageUploadInitService {
         }
 
         /*没有ready图片时，查询同条件下未完成的图片*/
-        imagePO = imageMapper.selectByUserIdAndTypeAndSha256(userId, imageType, sha256);
+        imagePO = imageMapper.selectByUserIdAndSha256(userId, sha256);
 
         /*如果为空，那么这期间没有图片上传，返回空*/
         if (imagePO == null) {
@@ -201,12 +197,12 @@ public class ImageUploadInitServiceImpl implements ImageUploadInitService {
     }
 
     /*实现新文件的 OSS 初始化与事务落库*/
-    private ImageUploadInitVO createNewUpload(Long userId, ImageUploadInitReqDto request, Integer imageType,
+    private ImageUploadInitVO createNewUpload(Long userId, ImageUploadInitReqDto request,
                                              String safeOriginalName, String extension, Integer expectedTotalChunks) {
         /*准备前置业务数据*/
         long imageId = MyUtils.getPrimaryKey();
         String uploadId = UUID.randomUUID().toString();
-        String objectKey = "images/original/" + userId + "/" + imageType + "/"
+        String objectKey = "images/original/" + userId + "/"
                 + imageId + "-" + request.getSha256() + "." + extension;
         /*初始化oss上传*/
         String ossUploadId = ossStorageService.initiateMultipartUpload(objectKey, request.getMimeType());
@@ -222,7 +218,6 @@ public class ImageUploadInitServiceImpl implements ImageUploadInitService {
         imagePO.setObjectKey(objectKey);
         imagePO.setOriginalName(safeOriginalName);
         imagePO.setMimeType(request.getMimeType());
-        imagePO.setType(imageType);
         imagePO.setDeleted(0);
         imagePO.setStatus(ImageStatusEnum.PENDING_UPLOAD.getCode());
         imagePO.setSha256(request.getSha256());

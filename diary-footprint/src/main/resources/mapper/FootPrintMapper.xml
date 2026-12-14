@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="diary.footprint.mapper.FootPrintMapper">
+    <resultMap id="FootPrintResultMap" type="diary.footprint.entity.po.FootPrintPO">
+        <id property="id"                       column="id"/>
+        <result property="coupleId"             column="couple_id"/>
+        <result property="siteName"             column="site_name"/>
+        <result property="address"              column="address"/>
+        <result property="longitude"            column="longitude"/>
+        <result property="latitude"             column="latitude"/>
+        <result property="provinceName"         column="province_name"/>
+        <result property="cityName"             column="city_name"/>
+        <result property="visitTime"            column="visit_time"/>
+        <result property="imageId"              column="image_id"/>
+        <result property="clientReqId"          column="client_req_id"/>
+        <result property="workerId"             column="worker_id"/>
+        <result property="createTime"           column="create_time"/>
+        <result property="updateTime"           column="update_time"/>
+    </resultMap>
+
+
+    <sql id="FootPrintColumns">
+        id, couple_id, site_name, address, longitude, latitude, province_name, city_name, visit_time, image_id, create_time, update_time
+    </sql>
+
+    <insert id="insertFootPrint">
+        insert into foot_print(id, couple_id, site_name, address, longitude, latitude, province_name, city_name, visit_time, image_id)
+            values (#{id}, #{couple_id}, #{size_name}, #{address}, #{longitude}, #{latitude}, #{province_name}, #{city_name}, #{visit_time}, #{image_id})
+    </insert>
+
+    <select id="selectFootPrint" resultMap="FootPrintResultMap">
+        select <include refid="FootPrintColumns"/>
+        from foot_print where client_req_id = #{clientReqId} and couple_id = #{coupleId}
+    </select>
+
+    <select id="selectFootPrintByIds" resultMap="FootPrintResultMap">
+        select <include refid="FootPrintColumns"/>
+        from foot_print where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        order by id
+    </select>
+
+    <update id="updateFootPrint">
+        update foot_print
+        <set>
+            <if test="toPO.siteName != null and toPO.siteName != ''">
+                site_name = #{toPO.siteName},
+            </if>
+            <if test="toPO.address != null and toPO.address != ''">
+                address = #{toPO.address},
+            </if>
+            <if test="toPO.longitude != null">
+                longitude = #{toPO.longitude},
+            </if>
+            <if test="toPO.latitude != null">
+                latitude = #{toPO.latitude},
+            </if>
+            <if test="toPO.provinceName != null and toPO.provinceName != ''">
+                province_name = #{toPO.provinceName},
+            </if>
+            <if test="toPO.cityName != null and toPO.cityName != ''">
+                city_name = #{toPO.cityName},
+            </if>
+            <if test="toPO.visitTime != null">
+                visit_time = #{toPO.visitTime},
+            </if>
+            <if test="toPO.imageId != null">
+                image_id = #{toPO.imageId},
+            </if>
+            update_time = now()
+        </set>
+        where client_req_id = #{clientReqId}
+        and couple_id = #{coupleId}
+        and update_time = #{updateTime}
+    </update>
+
+    <select id="queryFootPrintPage" resultMap="FootPrintResultMap">
+        select <include refid="FootPrintColumns"/>
+        from foot_print where couple_id = #{coupleId} order by create_time desc limit #{offset}, #{pageSize}
+    </select>
+</mapper>

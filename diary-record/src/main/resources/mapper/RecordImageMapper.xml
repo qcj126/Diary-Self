@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="diary.record.mapper.RecordImageMapper">
+    <resultMap id="RecordImageResultMap" type="diary.record.entity.po.RecordImagePO">
+        <id column="id" property="id"/>
+        <result column="couple_id" property="coupleId"/>
+        <result column="record_id" property="recordId"/>
+        <result column="image_id" property="imageId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="RecordImageColumns">
+        id, couple_id, record_id, image_id, create_time, update_time
+    </sql>
+
+    <insert id="insertBatchRecordImage" parameterType="java.util.List">
+        INSERT INTO record_image (
+        id, couple_id, record_id, image_id
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.coupleId}, #{item.recordId}, #{item.imageId})
+        </foreach>
+    </insert>
+</mapper>

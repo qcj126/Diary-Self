@@ -6,7 +6,6 @@ import diary.file.entity.model.OssObjectResource;
 import diary.file.entity.po.ImagePO;
 import diary.file.entity.po.ThumbnailPO;
 import diary.file.enums.ImageStatusEnum;
-import diary.file.enums.ImageTypeEnum;
 import diary.file.enums.ThumbnailStatusEnum;
 import diary.file.exception.OssStorageException;
 import diary.file.exception.PermanentThumbnailProcessingException;
@@ -58,17 +57,6 @@ public class ImageThumbnailProcessServiceImpl implements ImageThumbnailProcessSe
         validateAuthoritativeImage(event, image);
 
         ImageStatusEnum imageStatus = ImageStatusEnum.fromCode(image.getStatus());
-        if (!ImageTypeEnum.fromCode(image.getType()).isThumbnailRequired()) {
-            if (imageStatus == ImageStatusEnum.UPLOADED) {
-                transactionalService.confirmReadyWithoutThumbnail(image.getId());
-            } else if (imageStatus != ImageStatusEnum.READY) {
-                throw new RetryableThumbnailProcessingException(
-                        "无需缩略图的图片尚未进入可完成状态, imageId=" + image.getId()
-                );
-            }
-            log.info("图片类型无需生成缩略图，事件幂等完成, imageId={}, type={}", image.getId(), image.getType());
-            return;
-        }
         if (imageStatus == ImageStatusEnum.UPLOAD_FAILED) {
             log.info("图片已处于失败终态，忽略缩略图事件, imageId={}", image.getId());
             return;
@@ -208,6 +196,7 @@ public class ImageThumbnailProcessServiceImpl implements ImageThumbnailProcessSe
                 .id(MyUtils.getPrimaryKey())
                 .imageId(image.getId())
                 .userId(image.getUserId())
+                .isBound(image.getIsBound())
                 .fileSize(0L)
                 .mimeType(mimeType)
                 .width(0)
@@ -233,6 +222,7 @@ public class ImageThumbnailProcessServiceImpl implements ImageThumbnailProcessSe
                 .id(MyUtils.getPrimaryKey())
                 .imageId(image.getId())
                 .userId(image.getUserId())
+                .isBound(image.getIsBound())
                 .fileSize((long) generated.bytes().length)
                 .mimeType(generated.contentType())
                 .width(generated.width())

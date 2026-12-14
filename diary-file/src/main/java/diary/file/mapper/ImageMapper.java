@@ -5,6 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Set;
 
 @Mapper
 public interface ImageMapper {
@@ -37,26 +38,33 @@ public interface ImageMapper {
             @Param("height") int height
     );
 
-    List<ImagePO> selectLatestTwoImagesForCarousel ();
+    List<ImagePO> selectLatestTwoImagesForCarousel();
 
-    int softDeleteOwnedImage (
+    int softDeleteOwnedImage(
             @Param("imageId") Long imageId,
             @Param("userId") Long userId
     );
 
-    ImagePO selectImageStatusById (
+    ImagePO selectImageStatusById(
             @Param("imageId") Long imageId
     );
 
-    List<ImagePO> selectImageStatusesByIdsAndUserId (
+    List<ImagePO> selectImageStatusesByIdsAndUserId(
             @Param("imageIds") List<Long> imageIds,
             @Param("userId") Long userId
     );
 
-    int updateStatusIfCurrent (
+    int updateStatusIfCurrent(
             @Param("imageId") Long imageId,
             @Param("expectedStatus") int expectedStatus,
             @Param("targetStatus") int targetStatus
+    );
+
+    int completeUploadIfCurrent(
+            @Param("imageId") Long imageId,
+            @Param("expectedStatus") int expectedStatus,
+            @Param("targetStatus") int targetStatus,
+            @Param("boundStatus") String boundStatus
     );
 
     int softDeleteAbandonedUpload(
@@ -64,15 +72,19 @@ public interface ImageMapper {
             @Param("userId") Long userId
     );
 
-    ImagePO selectReadyByUserIdAndTypeAndSha256(
+    ImagePO selectReadyByUserIdAndSha256(
             @Param("userId") Long userId,
-            @Param("type") Integer type,
             @Param("sha256") String sha256
     );
 
-    ImagePO selectByUserIdAndTypeAndSha256(
+    ImagePO selectByUserIdAndSha256(
             @Param("userId") Long userId,
-            @Param("type") Integer type,
             @Param("sha256") String sha256
+    );
+
+    Integer updateIsBound(
+            @Param("imageIds") Set<Long> imageIds,
+            @Param("user") Long user,
+            @Param("bound") String bound
     );
 }
