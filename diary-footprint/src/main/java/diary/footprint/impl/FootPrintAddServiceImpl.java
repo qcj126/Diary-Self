@@ -62,22 +62,29 @@ public class FootPrintAddServiceImpl implements FootPrintAddService {
         // 比对记录中的sha256和此次请求的业务数据的sha256
         String currentSha256;
         try {
+            long start = System.currentTimeMillis();
+            bindCover(footPrintDTO.getImageId(), primaryKey, userId);
             Map<String, Object> footPrintForm = CanonicalFormUtil.canonicalFootPrintForm(footPrintDTO);
             String json = MyUtils.writeJson(footPrintForm, "格式化footPrintDTO为Map失败");
             byte[] digest = MessageDigest.getInstance("SHA-256")
                     .digest(json.getBytes(StandardCharsets.UTF_8));
             currentSha256 = HexFormat.of().formatHex(digest);
+            log.info("新增足迹功能生成业务sha256耗时：{} ms", System.currentTimeMillis() - start);
             po.setSha256(currentSha256);
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException(e);
         }
         int cnt = 0;
         try {
+            long start1 = System.currentTimeMillis();
             cnt = footPrintMapper.insertFootPrint(po);
             if (cnt != 1) {
                 throw new IllegalStateException("足迹记录写入失败");
             }
+            log.info("足迹功能新增耗时：{} ms", System.currentTimeMillis() - start1);
+            long start2 = System.currentTimeMillis();
             bindCover(footPrintDTO.getImageId(), primaryKey, userId);
+            log.info("新增足迹功能调用文件服务绑定正常图与缩略图耗时：{} ms", System.currentTimeMillis() - start2);
         } catch (DuplicateKeyException e) {
             log.info("已有实例插入数据，唯一键冲突");
             try {

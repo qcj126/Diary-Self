@@ -39,6 +39,8 @@ public class FootPrintVO {
     // 图片id
     private Long imageId;
 
+    private Integer versionId;
+
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }

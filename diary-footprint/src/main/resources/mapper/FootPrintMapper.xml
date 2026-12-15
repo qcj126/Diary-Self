@@ -30,7 +30,7 @@
     <insert id="insertFootPrint">
         insert into foot_print (id, couple_id, site_name, address, longitude, latitude, worker_id, version_id,
                                 province_name, city_name, visit_time, image_id, client_req_id, sha256)
-        values (#{id}, #{coupleId}, #{siteName}, #{address}, #{longitude}, #{latitude}, #{workerId}, #{versionId},
+        values (#{id}, #{coupleId}, #{siteName}, #{address}, #{longitude}, #{latitude}, #{workerId}, COALESCE(#{versionId}, 0),
                 #{provinceName}, #{cityName}, #{visitTime}, #{imageId}, #{clientReqId}, #{sha256})
     </insert>
 
@@ -41,47 +41,62 @@
 
     <select id="selectFootPrintByIds" resultMap="FootPrintResultMap">
         select <include refid="FootPrintColumns"/>
-        from foot_print where id in
+        from foot_print where couple_id = #{coupleId} and id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
         order by id
     </select>
 
+    <select id="selectFootPrintByIdAndCoupleId" resultMap="FootPrintResultMap">
+        SELECT <include refid="FootPrintColumns"/>
+        FROM foot_print
+        WHERE id = #{id}
+          AND couple_id = #{coupleId}
+        LIMIT 1
+    </select>
+
+    <delete id="deleteFootPrintByIdsAndVersions">
+        DELETE FROM foot_print
+        WHERE couple_id = #{coupleId}
+          AND (id, version_id) IN
+        <foreach collection="requests" item="request" open="(" separator="," close=")">
+            (#{request.id}, #{request.versionId})
+        </foreach>
+    </delete>
+
     <update id="updateFootPrint">
         update foot_print
         <set>
-            <if test="toPO.siteName != null and toPO.siteName != ''">
-                site_name = #{toPO.siteName},
+            <if test="siteName != null and siteName != ''">
+                site_name = #{siteName},
             </if>
-            <if test="toPO.address != null and toPO.address != ''">
-                address = #{toPO.address},
+            <if test="address != null and address != ''">
+                address = #{address},
             </if>
-            <if test="toPO.longitude != null">
-                longitude = #{toPO.longitude},
+            <if test="longitude != null">
+                longitude = #{longitude},
             </if>
-            <if test="toPO.latitude != null">
-                latitude = #{toPO.latitude},
+            <if test="latitude != null">
+                latitude = #{latitude},
             </if>
-            <if test="toPO.provinceName != null and toPO.provinceName != ''">
-                province_name = #{toPO.provinceName},
+            <if test="provinceName != null and provinceName != ''">
+                province_name = #{provinceName},
             </if>
-            <if test="toPO.cityName != null and toPO.cityName != ''">
-                city_name = #{toPO.cityName},
+            <if test="cityName != null and cityName != ''">
+                city_name = #{cityName},
             </if>
-            <if test="toPO.visitTime != null">
-                visit_time = #{toPO.visitTime},
+            <if test="visitTime != null">
+                visit_time = #{visitTime},
             </if>
-            <if test="toPO.imageId != null">
-                image_id = #{toPO.imageId},
+            <if test="imageId != null">
+                image_id = #{imageId},
             </if>
             update_time = now(), version_id = version_id + 1
         </set>
-        where client_req_id = #{clientReqId}
-        and couple_id = #{coupleId}
-        and update_time = #{updateTime}
-        and version_id = #{versionId}
-        and id = #{id}
+        WHERE id = #{id}
+          AND couple_id = #{coupleId}
+          AND version_id = #{versionId}
     </update>
 
     <select id="queryFootPrintPage" resultMap="FootPrintResultMap">

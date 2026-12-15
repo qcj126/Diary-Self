@@ -1,16 +1,27 @@
 package diary.record.impl;
 
+import diary.common.auth.CurrentUser;
+import diary.common.entity.file.dto.ImageReferenceBindDTO;
+import diary.common.entity.file.dto.ImageReferenceItemDTO;
 import diary.common.exception.ConflictException;
+import diary.common.exception.CustomException;
 import diary.common.exception.NullResultException;
 import diary.common.exception.ParamIllegalException;
+import diary.common.result.ApiResponse;
 import diary.record.entity.convert.DTOConvertToPO;
 import diary.record.entity.dto.RecordDTO;
 import diary.record.entity.po.RecordPO;
+import diary.record.feignclient.FileFeignClient;
 import diary.record.mapper.RecordMapper;
 import diary.record.service.RecordUpdateService;
 import lombok.RequiredArgsConstructor;
+import org.apache.seata.spring.annotation.GlobalTransactional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 import static diary.record.consts.RecordConst.ADDRESS_LENGTH;
 import static diary.record.consts.RecordConst.CITYNAME_LENGTH;
@@ -20,26 +31,65 @@ import static diary.record.consts.RecordConst.CITYNAME_LENGTH;
 @RequiredArgsConstructor
 public class RecordUpdateServiceImpl implements RecordUpdateService {
     private final RecordMapper recordMapper;
+    private final FileFeignClient feignClient;
+    private final CurrentUser currentUser;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @GlobalTransactional(name = "record-update-global-transaction", rollbackFor = Exception.class, timeoutMills = 30_000)
     public String updateRecord(RecordDTO recordDTO) {
+        // 修改图片时，若image列表有标记，那么查看此imageIds有无其他服务的引用，无则执行update，有则返回提示信息。
         validateParams(recordDTO);
 
         RecordPO toPO = DTOConvertToPO.convertToPO(recordDTO);
         RecordPO existing = recordMapper.selectRecordByIdAndCoupleId(toPO);
         if (existing == null) {
-            throw new NullResultException(
-                    "查询到的记录为空，记录id：" + recordDTO.getId()
-                            + "，情侣id：" + recordDTO.getCoupleId()
-            );
+            throw new NullResultException("查询到的记录为空，记录id：" + recordDTO.getId() + "，情侣id：" + recordDTO.getCoupleId());
         }
 
         int affectedRows = recordMapper.updateRecord(toPO);
         if (affectedRows != 1) {
             throw new ConflictException("记录已被其他操作修改，请刷新后重试");
         }
+        // 解绑并删除图片
+        List<Long> removeImageIds = recordDTO.getRemoveImageIds();
+        if (!removeImageIds.isEmpty()) {
+            ImageReferenceBindDTO request = new ImageReferenceBindDTO();
+            request.setBusinessType("RECORD");
+            request.setBusinessId(existing.getId());
+            List<ImageReferenceItemDTO> itemDTOs = new ArrayList<>(removeImageIds.size());
+            for (Long removeId : removeImageIds) {
+                ImageReferenceItemDTO itemDTO = new ImageReferenceItemDTO();
+                itemDTO.setImageId(removeId);
+                itemDTOs.add(itemDTO);
+            }
+            request.setReferences(itemDTOs);
+            ApiResponse<Integer> response = feignClient.unbindDeleteImageReferences(currentUser.getUser(), request);
+            if (response == null || !Objects.equals(response.getData(), removeImageIds.size())) {
+                throw new CustomException("图片删除条数与入参条数不一致");
+            }
+        }
+        List<Long> imageIds = recordDTO.getImageIds();
+        if (!imageIds.isEmpty()) {
+            List<ImageReferenceItemDTO> references = new ArrayList<>(imageIds.size());
+            for (int index = 0; index < imageIds.size(); index++) {
+                references.add(new ImageReferenceItemDTO(imageIds.get(index), index == 0 ? "COVER" : "CONTENT"));
+            }
+            ImageReferenceBindDTO request = new ImageReferenceBindDTO();
+            request.setBusinessType("RECORD");
+            request.setBusinessId(existing.getId());
+            request.setReferences(references);
+            ApiResponse<Integer> response = feignClient.bindImageReferences(currentUser.getUser(), request);
+            if (response == null || !Objects.equals(response.getData(), imageIds.size())) {
+                throw new CustomException("图片新增条数与入参条数不一致");
+            }
+        }
+
         return "数据更新成功";
+    }
+
+    private void validateRemoteUpdate(ApiResponse<Integer> result, int expectedCount, String resourceName) {
+
     }
 
     private void validateParams(RecordDTO dto) {
@@ -68,6 +118,12 @@ public class RecordUpdateServiceImpl implements RecordUpdateService {
                 && dto.getMoodIndex() == null
                 && dto.getEventTime() == null) {
             throw new ParamIllegalException("至少需要修改一个基础字段");
+        }
+        if (!dto.getImageIds().isEmpty() && dto.getImageIds().stream().anyMatch(Objects::isNull)) {
+            throw new ParamIllegalException("新增的图片中不能包含id为null的数据");
+        }
+        if (!dto.getRemoveImageIds().isEmpty() && dto.getRemoveImageIds().stream().anyMatch(Objects::isNull)) {
+            throw new ParamIllegalException("需要删除的图片中不能包含id为null的数据");
         }
     }
 

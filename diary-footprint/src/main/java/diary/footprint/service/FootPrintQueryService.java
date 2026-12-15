@@ -6,4 +6,6 @@ import java.util.List;
 
 public interface FootPrintQueryService {
     List<FootPrintVO> queryFootPrint(Integer pageIndex, Integer pageSize, Long coupleId);
+
+    FootPrintVO queryFootPrintDetail(Long id, Long coupleId);
 }

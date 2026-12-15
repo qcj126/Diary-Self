@@ -44,8 +44,7 @@ public class TransacServiceImpl implements TransacService {
             recordImageCnt = recordImageMapper.insertBatchRecordImage(recordImagePOS);
         }
 
-        if (recordCnt != 1
-                || recordImageCnt != recordImagePOS.size()) {
+        if (recordCnt != 1 || recordImageCnt != recordImagePOS.size()) {
             throw new RuntimeException("数据插入失败，请稍后重试");
         }
 

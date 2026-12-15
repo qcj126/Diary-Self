@@ -16,6 +16,7 @@ public class POConvertToVO {
                 .cityName(po.getCityName())
                 .visitTime(po.getVisitTime())
                 .imageId(po.getImageId())
+                .versionId(po.getVersionId())
                 .createTime(po.getCreateTime())
                 .updateTime(po.getUpdateTime())
                 .build();

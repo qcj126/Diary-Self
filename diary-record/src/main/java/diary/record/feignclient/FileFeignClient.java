@@ -15,4 +15,10 @@ public interface FileFeignClient {
             @RequestHeader("X-Auth-User-Id") Long userId,
             @RequestBody ImageReferenceBindDTO request
     );
+
+    @PostMapping("/references/unbind-delete")
+    ApiResponse<Integer> unbindDeleteImageReferences(
+            @RequestHeader("X-Auth-User-Id") Long userId,
+            @RequestBody ImageReferenceBindDTO request
+    );
 }

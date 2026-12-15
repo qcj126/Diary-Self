@@ -4,8 +4,8 @@ import diary.footprint.entity.po.FootPrintPO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.time.LocalDateTime;
 import java.util.List;
+import diary.footprint.entity.dto.FootPrintDTO;
 
 @Mapper
 public interface FootPrintMapper {
@@ -18,15 +18,18 @@ public interface FootPrintMapper {
     );
 
     List<FootPrintPO> selectFootPrintByIds(
-            @Param("ids") List<Long> ids
+            @Param("ids") List<Long> ids,
+            @Param("coupleId") Long coupleId
     );
 
-    int updateFootPrint(
-            @Param("clientReqId") String clientReqId,
-            @Param("coupleId") Long coupleId,
-            @Param("updateTime") LocalDateTime updateTime,
-            @Param("toPO") FootPrintPO toPO
+    FootPrintPO selectFootPrintByIdAndCoupleId(FootPrintPO footPrintPO);
+
+    int deleteFootPrintByIdsAndVersions(
+            @Param("requests") List<FootPrintDTO> requests,
+            @Param("coupleId") Long coupleId
     );
+
+    int updateFootPrint(FootPrintPO footPrintPO);
 
     List<FootPrintPO> queryFootPrintPage(
             @Param("offset") Integer offset,

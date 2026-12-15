@@ -45,6 +45,11 @@ public interface ImageMapper {
             @Param("userId") Long userId
     );
 
+    int softDeleteOwnedImages(
+            @Param("imageIds") List<Long> imageIds,
+            @Param("userId") Long userId
+    );
+
     ImagePO selectImageStatusById(
             @Param("imageId") Long imageId
     );
@@ -87,4 +92,10 @@ public interface ImageMapper {
             @Param("user") Long user,
             @Param("bound") String bound
     );
+
+    List<ImagePO> selectReadyByUserIdAndImageIds(
+            @Param("userId") Long userId,
+            @Param("imageIds") List<Long> imageIds
+    );
+
 }

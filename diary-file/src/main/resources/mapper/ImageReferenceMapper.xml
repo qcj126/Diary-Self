@@ -12,8 +12,12 @@
         <result property="updateTime" column="update_time"/>
     </resultMap>
 
+    <sql id="ImageReferenceColumns">
+        id, user_id, image_id, business_type, business_id, usage_type, create_time, update_time
+    </sql>
+
     <select id="selectExact" resultMap="ImageReferenceResultMap">
-        SELECT id, user_id, image_id, business_type, business_id, usage_type, create_time, update_time
+        SELECT <include refid="ImageReferenceColumns"/>
         FROM image_reference
         WHERE user_id = #{userId}
           AND image_id = #{imageId}
@@ -27,4 +31,23 @@
         INSERT INTO image_reference (id, user_id, image_id, business_type, business_id, usage_type)
         VALUES (#{id}, #{userId}, #{imageId}, #{businessType}, #{businessId}, #{usageType})
     </insert>
+
+    <select id="selectReferences" resultMap="ImageReferenceResultMap">
+        SELECT <include refid="ImageReferenceColumns"/>
+        FROM image_reference
+        WHERE user_id = #{userId}
+          AND business_type != #{businessType}
+          AND business_id = #{businessId}
+          AND image_id in
+        <foreach collection="removeImageIds" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
+    </select>
+
+    <delete id="deleteReferences">
+        delete from image_reference where image_id in
+        <foreach collection="removeImageIds" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
+    </delete>
 </mapper>

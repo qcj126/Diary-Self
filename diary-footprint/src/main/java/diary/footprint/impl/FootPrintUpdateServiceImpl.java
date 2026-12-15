@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 import static diary.footprint.consts.fpConst.ADDRESS_LENGTH;
 import static diary.footprint.consts.fpConst.CITYNAME_LENGTH;
@@ -34,20 +33,12 @@ public class FootPrintUpdateServiceImpl implements FootPrintUpdateService {
     public String updateFootPrint(FootPrintDTO footPrintDTO) {
         // 需要查询最新状态后，再进行修改。
         validateParams(footPrintDTO);
-        String clientReqId = footPrintDTO.getClientReqId();
-        Long coupleId = footPrintDTO.getCoupleId();
         FootPrintPO toPO = DTOConvertToPO.convertToPO(footPrintDTO);
-        // 如果更新依旧失败，则告诉用户刷新页面后重试
-        FootPrintPO po = footPrintMapper.selectFootPrint(clientReqId, coupleId);
+        FootPrintPO po = footPrintMapper.selectFootPrintByIdAndCoupleId(toPO);
         if (po == null) {
-            throw new NullResultException("查询到的足迹数据为空" + "，请求id：" + clientReqId + ", 情侣id：" + coupleId);
+            throw new NullResultException("足迹不存在或不属于指定情侣关系");
         }
-        LocalDateTime updateTime = po.getUpdateTime();
-        if (updateTime == null) {
-            throw new NullResultException("查询到的更新时间为空" + "，请求id：" + clientReqId + ", 情侣id：" + coupleId);
-        }
-        // 更新时带上更新时间，如果更新行数为0，则证明对象已更新过此条消息，则需要重新查询数据
-        int cnt = footPrintMapper.updateFootPrint(clientReqId, coupleId, updateTime, toPO);
+        int cnt = footPrintMapper.updateFootPrint(toPO);
         if (cnt != 1) {
             throw new ConflictException("足迹已被其他操作修改，请刷新后重试");
         }
@@ -64,20 +55,27 @@ public class FootPrintUpdateServiceImpl implements FootPrintUpdateService {
         if (dto.getCoupleId() <= 0) {
             throw new ParamIllegalException("情侣关系ID必须大于0");
         }
-        if (dto.getClientReqId().isBlank()) {
-            throw new ParamIllegalException("幂等请求ID不能为空");
+        if (dto.getId() == null || dto.getId() <= 0) {
+            throw new ParamIllegalException("足迹ID必须大于0");
+        }
+        if (dto.getVersionId() == null || dto.getVersionId() < 0) {
+            throw new ParamIllegalException("版本号不能为空且不能小于0");
         }
 
-        if (!dto.getSiteName().isBlank() && dto.getSiteName().trim().length() > SITENAME_LENGTH) {
+        if (dto.getSiteName() != null && !dto.getSiteName().isBlank()
+                && dto.getSiteName().trim().length() > SITENAME_LENGTH) {
             throw new ParamIllegalException("地点名称不能超过" + SITENAME_LENGTH + "个字符");
         }
-        if (!dto.getAddress().isBlank() && dto.getAddress().trim().length() > ADDRESS_LENGTH) {
+        if (dto.getAddress() != null && !dto.getAddress().isBlank()
+                && dto.getAddress().trim().length() > ADDRESS_LENGTH) {
             throw new ParamIllegalException("详细地址不能超过" + ADDRESS_LENGTH + "个字符");
         }
-        if (!dto.getProvinceName().isBlank() && dto.getProvinceName().trim().length() > PROVINCE_LENGTH) {
+        if (dto.getProvinceName() != null && !dto.getProvinceName().isBlank()
+                && dto.getProvinceName().trim().length() > PROVINCE_LENGTH) {
             throw new ParamIllegalException("省份名称不能超过" + PROVINCE_LENGTH + "个字符");
         }
-        if (!dto.getCityName().isBlank() && dto.getCityName().trim().length() > CITYNAME_LENGTH) {
+        if (dto.getCityName() != null && !dto.getCityName().isBlank()
+                && dto.getCityName().trim().length() > CITYNAME_LENGTH) {
             throw new ParamIllegalException("城市名称不能超过" + CITYNAME_LENGTH + "个字符");
         }
 

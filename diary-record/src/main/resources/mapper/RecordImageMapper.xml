@@ -23,4 +23,21 @@
             (#{item.id}, #{item.coupleId}, #{item.recordId}, #{item.imageId})
         </foreach>
     </insert>
+
+    <select id="selectByRecordIds" resultMap="RecordImageResultMap">
+        SELECT <include refid="RecordImageColumns"/>
+        FROM record_image
+        WHERE couple_id = #{coupleId}
+          AND record_id IN
+        <foreach collection="recordIds" item="recordId" open="(" separator="," close=")">
+            #{recordId}
+        </foreach>
+        ORDER BY record_id, id
+    </select>
+
+    <delete id="deleteByRecordIdAndCoupleId">
+        DELETE FROM record_image
+        WHERE record_id = #{recordId}
+          AND couple_id = #{coupleId}
+    </delete>
 </mapper>

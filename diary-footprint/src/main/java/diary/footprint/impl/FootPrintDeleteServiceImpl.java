@@ -1,70 +1,73 @@
 package diary.footprint.impl;
 
+import diary.common.exception.ConflictException;
+import diary.common.exception.NullResultException;
 import diary.common.exception.ParamIllegalException;
+import diary.footprint.entity.dto.FootPrintDTO;
 import diary.footprint.entity.po.FootPrintPO;
 import diary.footprint.entity.vo.DeleteStatusVO;
 import diary.footprint.mapper.FootPrintMapper;
 import diary.footprint.service.FootPrintDeleteService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class FootPrintDeleteServiceImpl implements FootPrintDeleteService {
     private final FootPrintMapper footPrintMapper;
 
     @Override
-    public DeleteStatusVO deleteFootPrint(List<Map<String, String>> req) {
-        validateParams(req);
-
-        // 先查询数据库中数据条数
-        List<Long> ids = req.stream().map(map -> Long.valueOf(map.get("id"))).sorted().collect(Collectors.toList());
-
-        List<FootPrintPO> footPrintPOS = footPrintMapper.selectFootPrintByIds(ids);
-        if (footPrintPOS.isEmpty()) {
-            throw new ParamIllegalException("数据库中数据为空");
+    @Transactional(rollbackFor = Exception.class)
+    public DeleteStatusVO deleteFootPrint(List<FootPrintDTO> requests) {
+        Long coupleId = validateRequests(requests);
+        List<Long> ids = requests.stream().map(FootPrintDTO::getId).sorted().toList();
+        List<FootPrintPO> existing = footPrintMapper.selectFootPrintByIds(ids, coupleId);
+        if (existing.size() != ids.size()) {
+            throw new NullResultException("部分足迹不存在或不属于指定情侣关系");
         }
-        DeleteStatusVO deleteStatusVO = new DeleteStatusVO();
-        if (footPrintPOS.size() != ids.size()) {
-            List<String> failSiteNameList = new ArrayList<>();
-            for (int i = footPrintPOS.size() - 1; i < ids.size(); i++) {
-                failSiteNameList.add(footPrintPOS.get(i).getSiteName());
-            }
-            deleteStatusVO.setFailSiteNameList(failSiteNameList);
-            deleteStatusVO.setMsg("部分数据删除成功");
-        }
-        List<String> successSiteNameList = new ArrayList<>();
-        for (FootPrintPO footPrintPO : footPrintPOS) {
-            successSiteNameList.add(footPrintPO.getSiteName());
-        }
-        deleteStatusVO.setSuccessSiteNameList(successSiteNameList);
-        deleteStatusVO.setMsg("全部数据删除成功");
 
-        return deleteStatusVO;
+        int deleted = footPrintMapper.deleteFootPrintByIdsAndVersions(requests, coupleId);
+        if (deleted != requests.size()) {
+            throw new ConflictException("部分足迹已被其他操作修改，请刷新后重试");
+        }
+
+        return DeleteStatusVO.builder()
+                .successSiteNameList(existing.stream().map(FootPrintPO::getSiteName).toList())
+                .failSiteNameList(List.of())
+                .msg("全部数据删除成功")
+                .build();
     }
 
-    private void validateParams(List<Map<String, String>> req) {
-        if (req.isEmpty()) {
-            throw new ParamIllegalException("请求列表不能为空");
+    private Long validateRequests(List<FootPrintDTO> requests) {
+        if (requests == null || requests.isEmpty()) {
+            throw new ParamIllegalException("删除请求列表不能为空");
         }
-        for (Map<String, String> map : req) {
-            Set<String> keys = map.keySet();
-            for (String key : keys) {
-                if (key == null || (!key.equals("id") && !key.equals("coupleId") && !key.equals("siteName"))) {
-                    throw new ParamIllegalException("请求列表中存在非法数据键");
-                }
-                if (map.get(key) == null) {
-                    throw new ParamIllegalException("请求列表中存在空数据");
-                }
+        Long coupleId = null;
+        Set<Long> ids = new HashSet<>();
+        for (FootPrintDTO request : requests) {
+            if (request == null || request.getId() == null || request.getId() <= 0) {
+                throw new ParamIllegalException("足迹ID必须大于0");
+            }
+            if (request.getCoupleId() == null || request.getCoupleId() <= 0) {
+                throw new ParamIllegalException("情侣关系ID必须大于0");
+            }
+            if (request.getVersionId() == null || request.getVersionId() < 0) {
+                throw new ParamIllegalException("版本号不能为空且不能小于0");
+            }
+            if (!ids.add(request.getId())) {
+                throw new ParamIllegalException("删除请求中存在重复足迹ID");
+            }
+            if (coupleId == null) {
+                coupleId = request.getCoupleId();
+            } else if (!coupleId.equals(request.getCoupleId())) {
+                throw new ParamIllegalException("一次批量删除只能处理同一个情侣关系的数据");
             }
         }
+        return coupleId;
     }
 }

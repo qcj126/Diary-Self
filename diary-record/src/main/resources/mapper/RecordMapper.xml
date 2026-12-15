@@ -74,4 +74,19 @@
           AND couple_id = #{coupleId}
           AND version_id = #{versionId}
     </update>
+
+    <select id="selectRecordPage" resultMap="RecordResultMap">
+        SELECT <include refid="RecordColumns"/>
+        FROM record
+        WHERE couple_id = #{coupleId}
+        ORDER BY event_time DESC, id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <delete id="deleteRecord">
+        DELETE FROM record
+        WHERE id = #{id}
+          AND couple_id = #{coupleId}
+          AND version_id = #{versionId}
+    </delete>
 </mapper>

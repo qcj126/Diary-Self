@@ -163,4 +163,27 @@
                 #{imageId}
             </foreach>
     </update>
+
+    <delete id="softDeleteOwnedImages">
+        UPDATE image
+        SET deleted = 1,
+            sha256 = NULL,
+            update_time = CURRENT_TIMESTAMP
+        WHERE id in
+        <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
+          AND user_id = #{userId}
+          AND deleted = 0
+    </delete>
+
+    <select id="selectReadyByUserIdAndImageIds" resultMap="ImageResultMap">
+        SELECT <include refid="imageColumns"/>
+        FROM image
+        WHERE id in
+        <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
+        AND user_id = #{userId} and status = 1000 and deleted = 0
+    </select>
 </mapper>

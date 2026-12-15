@@ -51,6 +51,13 @@ public class FileController {
         return ApiResponse.success(imageReferenceService.bind(request, currentUser.getUser()));
     }
 
+    @OperLog(module = "文件管理", description = "删除图片业务及引用", operationType = "DELETE", saveResult = true)
+    @PostMapping("/references/unbind-delete")
+    public ApiResponse<Integer> unbindDeleteImageReferences (@RequestBody ImageReferenceBindDTO request) {
+        return ApiResponse.success(imageReferenceService.unbind(request, currentUser.getUser()));
+    }
+
+
     @OperLog(module = "文件管理", description = "查询图片访问地址", operationType = "SELECT", saveResult = false)
     @PostMapping("/query/images/urls")
     public ApiResponse<List<ImageVO>> queryImageUrls(@RequestBody List<Long> imageIds) {

@@ -3,6 +3,7 @@ package diary.file.impl;
 import diary.common.entity.file.dto.ImageReferenceBindDTO;
 import diary.common.entity.file.dto.ImageReferenceItemDTO;
 import diary.common.exception.ConflictException;
+import diary.common.exception.CustomException;
 import diary.common.exception.ParamIllegalException;
 import diary.file.entity.mq.po.FileMqOutboxPO;
 import diary.file.entity.po.ImagePO;
@@ -19,8 +20,10 @@ import diary.file.mapper.ImageReferenceMapper;
 import diary.file.mapper.ThumbnailMapper;
 import diary.file.mq.outbox.ImageUploadedOutboxFactory;
 import diary.file.service.ImageReferenceService;
+import diary.file.service.oss.OssStorageService;
 import diary.utils.common.MyUtils;
 import lombok.RequiredArgsConstructor;
+import org.apache.ibatis.annotations.Select;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +45,7 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
     private final ThumbnailMapper thumbnailMapper;
     private final FileMqOutboxMapper outboxMapper;
     private final ImageUploadedOutboxFactory outboxFactory;
+    private final OssStorageService ossStorageService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -101,6 +105,55 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
             }
         }
         return bound;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int unbind(ImageReferenceBindDTO request, Long user) {
+        Long businessId = request.getBusinessId();
+        String businessType = request.getBusinessType();
+        List<ImageReferenceItemDTO> references = request.getReferences();
+
+        validateParams(businessId, businessType, references);
+        List<Long> removeImageIds = references.stream().map(ImageReferenceItemDTO::getImageId).toList();
+        List<ImagePO> imagePOS = imageMapper.selectReadyByUserIdAndImageIds(user, removeImageIds);
+        if (imagePOS.isEmpty()) {
+            throw new CustomException("待删除图片列表为空，禁止删除");
+        }
+
+        // 查看图片id是否重新引用图片，只要有一张图片重新引用，那么抛出异常进行回滚
+        List<ImageReferencePO> imageReferencePOS = referenceMapper.selectReferences(businessId, businessType, user, removeImageIds);
+        if (!imageReferencePOS.isEmpty()) {
+            throw new CustomException("图片存在引用，禁止删除");
+        }
+        // 删除引用数据
+        int deleteRefCnt = referenceMapper.deleteReferences(removeImageIds);
+        if (deleteRefCnt != removeImageIds.size()) {
+            throw new CustomException("删除的图片引用条数与期望不一致，禁止删除");
+        }
+
+        // 删除图片数据
+        int deleteImageCnt = imageMapper.softDeleteOwnedImages(removeImageIds, user);
+        if (deleteImageCnt != removeImageIds.size()) {
+            throw new CustomException("删除的图片条数与期望不一致，禁止删除");
+        }
+
+        // 删除oss数据
+        for (ImagePO imagePO : imagePOS) {
+            ossStorageService.deleteObject(imagePO.getObjectKey());
+        }
+
+        // 返回成功
+        return removeImageIds.size();
+    }
+
+    private void validateParams(Long businessId, String businessType, List<ImageReferenceItemDTO> references) {
+        if(businessId == null || businessType == null || businessType.isBlank() || references.isEmpty()) {
+            throw new ParamIllegalException("图片解绑并删除，入参存在空参数");
+        }
+        if (references.stream().map(ImageReferenceItemDTO::getImageId).anyMatch(Objects::isNull)) {
+            throw new ParamIllegalException("图片解绑并删除，入参图片id存在空id");
+        }
     }
 
     private void ensureThumbnailOutbox(ImagePO image) {
