@@ -40,4 +40,14 @@
         WHERE record_id = #{recordId}
           AND couple_id = #{coupleId}
     </delete>
+
+    <delete id="deleteByRecordIdAndImageIds">
+        DELETE FROM record_image
+        WHERE record_id = #{recordId}
+          AND image_id in
+        <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
+          AND couple_id = #{coupleId}
+    </delete>
 </mapper>

@@ -19,4 +19,10 @@ public interface RecordImageMapper {
             @Param("recordId") Long recordId,
             @Param("coupleId") Long coupleId
     );
+
+    int deleteByRecordIdAndImageIds(
+            @Param("imageIds") List<Long> imageIds,
+            @Param("recordId") Long recordId,
+            @Param("coupleId") Long coupleId
+    );
 }

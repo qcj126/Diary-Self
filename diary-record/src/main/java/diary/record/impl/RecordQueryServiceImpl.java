@@ -45,7 +45,7 @@ public class RecordQueryServiceImpl implements RecordQueryService {
 
         int offset = (pageIndex - 1) * pageSize;
         List<RecordPO> records = recordMapper.selectRecordPage(offset, pageSize, coupleId);
-        if (records.isEmpty()) {
+        if (records == null || records.isEmpty()) {
             return List.of();
         }
         List<Long> recordIds = records.stream().map(RecordPO::getId).toList();

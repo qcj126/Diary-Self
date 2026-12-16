@@ -10,10 +10,13 @@ import diary.common.exception.ParamIllegalException;
 import diary.common.result.ApiResponse;
 import diary.record.entity.convert.DTOConvertToPO;
 import diary.record.entity.dto.RecordDTO;
+import diary.record.entity.po.RecordImagePO;
 import diary.record.entity.po.RecordPO;
 import diary.record.feignclient.FileFeignClient;
+import diary.record.mapper.RecordImageMapper;
 import diary.record.mapper.RecordMapper;
 import diary.record.service.RecordUpdateService;
+import diary.utils.common.MyUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.seata.spring.annotation.GlobalTransactional;
 import org.springframework.stereotype.Service;
@@ -31,6 +34,7 @@ import static diary.record.consts.RecordConst.CITYNAME_LENGTH;
 @RequiredArgsConstructor
 public class RecordUpdateServiceImpl implements RecordUpdateService {
     private final RecordMapper recordMapper;
+    private final RecordImageMapper recordImageMapper;
     private final FileFeignClient feignClient;
     private final CurrentUser currentUser;
 
@@ -51,9 +55,14 @@ public class RecordUpdateServiceImpl implements RecordUpdateService {
         if (affectedRows != 1) {
             throw new ConflictException("记录已被其他操作修改，请刷新后重试");
         }
+
         // 解绑并删除图片
         List<Long> removeImageIds = recordDTO.getRemoveImageIds();
-        if (!removeImageIds.isEmpty()) {
+        if (removeImageIds != null && !removeImageIds.isEmpty()) {
+            int deleteRecordImageCnt = recordImageMapper.deleteByRecordIdAndImageIds(removeImageIds, existing.getId(), existing.getCoupleId());
+            if (deleteRecordImageCnt != removeImageIds.size()) {
+                throw new CustomException("记录图片删除条数与入参条数不一致");
+            }
             ImageReferenceBindDTO request = new ImageReferenceBindDTO();
             request.setBusinessType("RECORD");
             request.setBusinessId(existing.getId());
@@ -70,7 +79,20 @@ public class RecordUpdateServiceImpl implements RecordUpdateService {
             }
         }
         List<Long> imageIds = recordDTO.getImageIds();
-        if (!imageIds.isEmpty()) {
+        if (imageIds != null && !imageIds.isEmpty()) {
+            List<RecordImagePO> recordImagePOS = new ArrayList<>(imageIds.size());
+            for (Long imageId : imageIds) {
+                recordImagePOS.add(RecordImagePO.builder()
+                        .id(MyUtils.getPrimaryKey())
+                        .coupleId(existing.getCoupleId())
+                        .recordId(existing.getId())
+                        .imageId(imageId)
+                        .build());
+            }
+            int insertCnt = recordImageMapper.insertBatchRecordImage(recordImagePOS);
+            if (insertCnt != imageIds.size()) {
+                throw new CustomException("记录图片新增条数与入参条数不一致");
+            }
             List<ImageReferenceItemDTO> references = new ArrayList<>(imageIds.size());
             for (int index = 0; index < imageIds.size(); index++) {
                 references.add(new ImageReferenceItemDTO(imageIds.get(index), index == 0 ? "COVER" : "CONTENT"));
@@ -86,10 +108,6 @@ public class RecordUpdateServiceImpl implements RecordUpdateService {
         }
 
         return "数据更新成功";
-    }
-
-    private void validateRemoteUpdate(ApiResponse<Integer> result, int expectedCount, String resourceName) {
-
     }
 
     private void validateParams(RecordDTO dto) {
@@ -112,17 +130,10 @@ public class RecordUpdateServiceImpl implements RecordUpdateService {
             throw new ParamIllegalException("记录事件描述不能为空字符串");
         }
 
-        if (dto.getAddress() == null
-                && dto.getCityName() == null
-                && dto.getDescription() == null
-                && dto.getMoodIndex() == null
-                && dto.getEventTime() == null) {
-            throw new ParamIllegalException("至少需要修改一个基础字段");
-        }
-        if (!dto.getImageIds().isEmpty() && dto.getImageIds().stream().anyMatch(Objects::isNull)) {
+        if (dto.getImageIds() != null && !dto.getImageIds().isEmpty() && dto.getImageIds().stream().anyMatch(Objects::isNull)) {
             throw new ParamIllegalException("新增的图片中不能包含id为null的数据");
         }
-        if (!dto.getRemoveImageIds().isEmpty() && dto.getRemoveImageIds().stream().anyMatch(Objects::isNull)) {
+        if (dto.getRemoveImageIds() != null && !dto.getRemoveImageIds().isEmpty() && dto.getRemoveImageIds().stream().anyMatch(Objects::isNull)) {
             throw new ParamIllegalException("需要删除的图片中不能包含id为null的数据");
         }
     }

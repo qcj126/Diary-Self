@@ -117,13 +117,13 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
         validateParams(businessId, businessType, references);
         List<Long> removeImageIds = references.stream().map(ImageReferenceItemDTO::getImageId).toList();
         List<ImagePO> imagePOS = imageMapper.selectReadyByUserIdAndImageIds(user, removeImageIds);
-        if (imagePOS.isEmpty()) {
+        if (imagePOS == null || imagePOS.isEmpty()) {
             throw new CustomException("待删除图片列表为空，禁止删除");
         }
 
         // 查看图片id是否重新引用图片，只要有一张图片重新引用，那么抛出异常进行回滚
         List<ImageReferencePO> imageReferencePOS = referenceMapper.selectReferences(businessId, businessType, user, removeImageIds);
-        if (!imageReferencePOS.isEmpty()) {
+        if (imageReferencePOS != null) {
             throw new CustomException("图片存在引用，禁止删除");
         }
         // 删除引用数据

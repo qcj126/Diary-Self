@@ -62,7 +62,7 @@ public class RecordAddServiceImpl implements RecordAddService {
         }
 
         List<RecordImagePO> recordImagePOS = new ArrayList<>();
-        for (Long imageId : normalizeIds(recordDTO.getImageIds())) {
+        for (Long imageId : recordDTO.getImageIds()) {
             recordImagePOS.add(RecordImagePO.builder()
                         .id(MyUtils.getPrimaryKey())
                         .coupleId(recordPO.getCoupleId())
@@ -130,16 +130,10 @@ public class RecordAddServiceImpl implements RecordAddService {
         if (dto.getMoodIndex() == null) {
             throw new ParamIllegalException("心情星级不能为空");
         }
-    }
 
-    private Set<Long> normalizeIds(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return Set.of();
+        if (dto.getImageIds()!= null && !dto.getImageIds().isEmpty() && dto.getImageIds().stream().anyMatch(Objects::isNull)) {
+            throw new ParamIllegalException("图片id不能为空");
         }
-        return ids.stream()
-                .filter(Objects::nonNull)
-                .filter(id -> id > 0)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private void validateRequiredText(String value, String fieldName, int maxLength) {

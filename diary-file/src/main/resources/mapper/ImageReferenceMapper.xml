@@ -37,7 +37,6 @@
         FROM image_reference
         WHERE user_id = #{userId}
           AND business_type != #{businessType}
-          AND business_id = #{businessId}
           AND image_id in
         <foreach collection="removeImageIds" item="imageId" open="(" separator="," close=")">
             #{imageId}

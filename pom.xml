@@ -30,6 +30,8 @@
         <module>diary-record</module>
         <module>diary-ledger</module>
         <module>diary-message</module>
+        <module>xxl-job-admin</module>
+        <module>diary-xxljob-executor</module>
     </modules>
     
     <properties>

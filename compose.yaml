@@ -74,6 +74,37 @@ services:
     networks:
       - diary-net
 
+  diary-xxljob-admin:
+    build:
+      context: .
+      dockerfile: xxl-job-admin/Dockerfile
+    image: diary-xxljob-admin:0.1.0
+    restart: unless-stopped
+    environment:
+      XXL_JOB_ADMIN_PORT: "8088"
+      XXL_JOB_DATASOURCE_URL: ${XXL_JOB_DATASOURCE_URL:-jdbc:mysql://192.168.5.201:6446/xxl_job?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai}
+      XXL_JOB_DB_USERNAME: ${XXL_JOB_DB_USERNAME:-root}
+      XXL_JOB_DB_PASSWORD: ${XXL_JOB_DB_PASSWORD:-}
+      XXL_JOB_ACCESS_TOKEN: ${XXL_JOB_ACCESS_TOKEN:-}
+    ports:
+      - "8088:8088"
+    networks:
+      - diary-net
+
+  diary-xxljob-executor:
+    build:
+      context: .
+      dockerfile: diary-xxljob-executor/Dockerfile
+    image: diary-xxljob-executor:0.1.0
+    restart: unless-stopped
+    environment:
+      XXL_JOB_EXECUTOR_HTTP_PORT: "8812"
+      XXL_JOB_ADMIN_ADDRESSES: http://diary-xxljob-admin:8088/xxl-job-admin
+      XXL_JOB_ACCESS_TOKEN: ${XXL_JOB_ACCESS_TOKEN:-}
+      XXL_JOB_EXECUTOR_PORT: "9999"
+    networks:
+      - diary-net
+
 networks:
   diary-net:
     external: true
