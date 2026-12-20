@@ -31,7 +31,7 @@
         <module>diary-ledger</module>
         <module>diary-message</module>
         <module>xxl-job-admin</module>
-        <module>diary-xxljob-executor</module>
+        <module>xxl-job-executor</module>
     </modules>
     
     <properties>

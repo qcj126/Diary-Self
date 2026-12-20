@@ -70,44 +70,6 @@ public class ImageUploadedOutboxFactory {
                 .build();
     }
 
-    /**
-     * 已有唯一事件不能只凭“数据库中有一行”就视为幂等成功，必须确认列值和固定 payload
-     * 仍然描述同一张图片，防止历史脏数据被静默接受。
-     */
-    public void validateExisting(FileMqOutboxPO outbox, ImagePO image) {
-        validateImage(image);
-        if (outbox == null
-                || !Objects.equals(outbox.getImageId(), image.getId())
-                || !Objects.equals(outbox.getEventType(), IMAGE_UPLOADED_EVENT_TYPE)
-                || !Objects.equals(outbox.getTopic(), properties.getEventTopic())
-                || !Objects.equals(outbox.getTag(), properties.getImageUploadedTag())
-                || !Objects.equals(outbox.getSchemaVersion(), IMAGE_UPLOADED_SCHEMA_VERSION)
-                || outbox.getEventId() == null
-                || outbox.getEventId().isBlank()
-                || !Objects.equals(outbox.getMessageKey(), outbox.getEventId())
-                || outbox.getPayload() == null
-                || outbox.getPayload().isBlank()) {
-            throw new ConflictException("已有IMAGE_UPLOADED Outbox元数据与图片不一致");
-        }
-
-        final ImageUploadedEvent event;
-        try {
-            event = objectMapper.readValue(outbox.getPayload(), ImageUploadedEvent.class);
-        } catch (JsonProcessingException exception) {
-            throw new ConflictException("已有IMAGE_UPLOADED Outbox payload无法解析");
-        }
-
-        if (!Objects.equals(event.getEventId(), outbox.getEventId())
-                || !Objects.equals(event.getSchemaVersion(), IMAGE_UPLOADED_SCHEMA_VERSION)
-                || !Objects.equals(event.getEventType(), IMAGE_UPLOADED_EVENT_TYPE)
-                || !Objects.equals(event.getImageId(), image.getId())
-                || !Objects.equals(event.getObjectKey(), image.getObjectKey())
-                || !Objects.equals(event.getOriginalName(), image.getOriginalName())
-                || event.getOccurredTime() == null) {
-            throw new ConflictException("已有IMAGE_UPLOADED Outbox payload与图片不一致");
-        }
-    }
-
     private void validateImage(ImagePO image) {
         MyUtils.check()
                 .notNull(image, "image")

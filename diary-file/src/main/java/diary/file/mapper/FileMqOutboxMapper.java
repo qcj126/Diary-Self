@@ -72,4 +72,6 @@ public interface FileMqOutboxMapper {
             @Param("sentRetentionDays") int sentRetentionDays,
             @Param("cleanBatchSize") int cleanBatchSize
     );
+
+    int batchInsert(List<FileMqOutboxPO> fileMqOutboxPOS);
 }

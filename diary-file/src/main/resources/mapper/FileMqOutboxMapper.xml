@@ -118,4 +118,18 @@
         where status = 'SENT' and sent_time &lt; TIMESTAMPADD(DAY, -#{sentRetentionDays}, CURRENT_TIMESTAMP)
             order by sent_time, id limit #{cleanBatchSize}
     </delete>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO file_mq_outbox (
+            event_id, image_id, event_type, topic, tag, message_key, payload, schema_version, status,retry_count,
+            max_retries, next_retry_time, broker_message_id, last_error, sent_time, version_id
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.eventId}, #{item.imageId}, #{item.eventType}, #{item.topic}, #{item.tag}, #{item.messageKey},
+                #{item.payload}, #{item.schemaVersion}, #{item.status}, #{item.retryCount}, #{item.maxRetries},
+                #{item.nextRetryTime}, #{item.brokerMessageId}, #{item.lastError}, #{item.sentTime}, #{item.versionId}
+            )
+        </foreach>
+    </insert>
 </mapper>

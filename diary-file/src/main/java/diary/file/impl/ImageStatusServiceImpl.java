@@ -73,7 +73,7 @@ public class ImageStatusServiceImpl implements ImageStatusService {
         // 将图片状态转为枚举
         ImageStatusEnum currentStatus = fromCode(imagePO.getStatus());
         if (currentStatus == targetStatus) return ImageTransitionResultEnum.ALREADY_TARGET;
-        if (!policy.canTransition(currentStatus, targetStatus)) {
+        if (policy.canTransition(currentStatus, targetStatus)) {
             return ImageTransitionResultEnum.REJECTED;
         }
         // 更新数据库，需要考虑并发下CAS的问题

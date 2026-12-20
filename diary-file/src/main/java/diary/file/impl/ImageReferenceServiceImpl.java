@@ -123,8 +123,8 @@ public class ImageReferenceServiceImpl implements ImageReferenceService {
 
         // 查看图片id是否重新引用图片，只要有一张图片重新引用，那么抛出异常进行回滚
         List<ImageReferencePO> imageReferencePOS = referenceMapper.selectReferences(businessId, businessType, user, removeImageIds);
-        if (imageReferencePOS != null) {
-            throw new CustomException("图片存在引用，禁止删除");
+        if (imageReferencePOS != null && !imageReferencePOS.isEmpty()) {
+            throw new CustomException("此图片存在其余引用，禁止删除！");
         }
         // 删除引用数据
         int deleteRefCnt = referenceMapper.deleteReferences(removeImageIds);

@@ -1,10 +1,19 @@
 package diary.file.mq.outbox;
 
+import com.aliyun.oss.ClientException;
+import com.aliyun.oss.OSSException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import diary.file.mq.event.ImageDeletedEvent;
+import diary.file.entity.model.ImageObjectKey;
+import diary.file.entity.po.ThumbnailPO;
+import diary.file.mapper.ThumbnailMapper;
+import diary.file.mq.event.ImageCleanEvent;
+import diary.file.property.FileMqProperties;
+import diary.file.service.filetransactionalservice.ImageTransactionalService;
 import diary.file.service.oss.OssStorageService;
+import diary.utils.common.MyUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ibatis.annotations.Select;
 import org.apache.rocketmq.client.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.client.apis.consumer.ConsumeResult;
 import org.apache.rocketmq.client.apis.message.MessageView;
@@ -12,6 +21,8 @@ import org.apache.rocketmq.client.core.RocketMQListener;
 import org.springframework.stereotype.Component;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 import static diary.file.consts.FileMqProtocolConst.IMAGE_DELETED_EVENT_TYPE;
@@ -29,43 +40,34 @@ import static diary.file.consts.FileMqProtocolConst.IMAGE_DELETED_SCHEMA_VERSION
 )
 public class ImageDeleteConsumer implements RocketMQListener {
     private final ObjectMapper objectMapper;
-    private final OssStorageService ossStorageService;
+    private final ImageTransactionalService imageTranService;
 
     @Override
     public ConsumeResult consume(MessageView messageView) {
-        final ImageDeletedEvent event;
+        final ImageCleanEvent event;
         try {
             ByteBuffer body = messageView.getBody();
             byte[] bytes = new byte[body.remaining()];
             body.get(bytes);
-            event = objectMapper.readValue(bytes, ImageDeletedEvent.class);
+            event = objectMapper.readValue(bytes, ImageCleanEvent.class);
             validate(event);
         } catch (Exception exception) {
             log.error("非法IMAGE_DELETED消息，已停止重试, messageId={}", messageView.getMessageId(), exception);
             return ConsumeResult.SUCCESS;
         }
 
-        try {
-            ossStorageService.deleteObject(event.getOriginalObjectKey());
-            if (event.getThumbnailObjectKey() != null && !event.getThumbnailObjectKey().isBlank()) {
-                ossStorageService.deleteObject(event.getThumbnailObjectKey());
-            }
-            log.info("图片OSS对象清理完成, imageId={}, originalKey={}, thumbnailKey={}",
-                    event.getImageId(), event.getOriginalObjectKey(), event.getThumbnailObjectKey());
-            return ConsumeResult.SUCCESS;
-        } catch (RuntimeException exception) {
-            log.warn("图片OSS对象清理失败，等待RocketMQ重投, imageId={}", event.getImageId(), exception);
-            return ConsumeResult.FAILURE;
-        }
+        return imageTranService.cleanImage(event);
     }
 
-    private void validate(ImageDeletedEvent event) {
+    private void validate(ImageCleanEvent event) {
         if (event == null || event.getEventId() == null || event.getEventId().isBlank()
-                || event.getImageId() == null || event.getOccurredTime() == null
-                || event.getOriginalObjectKey() == null || event.getOriginalObjectKey().isBlank()
                 || !Objects.equals(event.getSchemaVersion(), IMAGE_DELETED_SCHEMA_VERSION)
                 || !Objects.equals(event.getEventType(), IMAGE_DELETED_EVENT_TYPE)) {
             throw new IllegalArgumentException("IMAGE_DELETED消息字段或协议版本不合法");
         }
+        List<ImageObjectKey> imageInfos = event.getImageInfos();
+        MyUtils.check()
+                .listNotEmpty(imageInfos, "图片信息不能为空")
+                .listNotContainsEmpty(imageInfos, "图片信息不能包含空值");
     }
 }

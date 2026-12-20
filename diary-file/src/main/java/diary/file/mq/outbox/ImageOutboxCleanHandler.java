@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class ImageOutboxCleanHandler {
     private final FileMqOutboxMapper fileMqOutboxMapper;
     private final FileMqProperties fileMqProperties;
-    @Scheduled(fixedDelayString = "${diary.file.rocketmq.outbox-clean-ms:250000}")
+    @Scheduled(fixedDelayString = "${diary.file.rocketmq.outbox-clean-ms:25000}")
     public void cleanImageOutboxData() {
         Integer sentRetentionDays = fileMqProperties.getSentRetentionDays();
         Integer cleanBatchSize = fileMqProperties.getCleanBatchSize();

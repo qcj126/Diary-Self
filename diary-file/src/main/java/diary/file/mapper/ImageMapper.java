@@ -98,4 +98,11 @@ public interface ImageMapper {
             @Param("imageIds") List<Long> imageIds
     );
 
+    List<ImagePO> selectExpiredAndSoftDeletedImage(
+            @Param("batchCnt") Integer batchCnt
+    );
+
+    int hardDeleteByImageIds(
+            @Param("imageIds") List<Long> imageIds
+    );
 }

@@ -5,6 +5,8 @@ import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSException;
 import com.aliyun.oss.model.AbortMultipartUploadRequest;
 import com.aliyun.oss.model.CompleteMultipartUploadRequest;
+import com.aliyun.oss.model.DeleteObjectsRequest;
+import com.aliyun.oss.model.DeleteObjectsResult;
 import com.aliyun.oss.model.InitiateMultipartUploadRequest;
 import com.aliyun.oss.model.InitiateMultipartUploadResult;
 import com.aliyun.oss.model.OSSObject;
@@ -24,6 +26,7 @@ import diary.file.exception.OssObjectSizeMismatchException;
 import diary.file.property.ImageUploadProperties;
 import diary.file.service.oss.OssStorageService;
 import diary.utils.common.MyUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -35,6 +38,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+@Slf4j
 @Service
 public class AliyunOssStorageServiceImpl implements OssStorageService {
     private final String bucketName;
@@ -202,11 +206,11 @@ public class AliyunOssStorageServiceImpl implements OssStorageService {
     }
 
     /*当上传被中断或因网络问题，传了部分到OSS，调用此方法终止会话并释放part数据
-    * 场景一：数据库落库失败
-    * 场景二：并发初始化失败
-    * 场景三：会话过期
-    * 场景四：用户取消上传
-    * */
+     * 场景一：数据库落库失败
+     * 场景二：并发初始化失败
+     * 场景三：会话过期
+     * 场景四：用户取消上传
+     * */
     @Override
     public void abortMultipartUpload(String objectKey, String ossUploadId) {
         MyUtils.check()
@@ -363,6 +367,22 @@ public class AliyunOssStorageServiceImpl implements OssStorageService {
         }
     }
 
+    @Override
+    public List<String> batchDeleteObject(List<String> objectKeys) {
+        try {
+            MyUtils.check()
+                    .listNotEmpty(objectKeys, "objectKey列表")
+                    .listNotContainsEmpty(objectKeys, "objectKey列表");
+            DeleteObjectsRequest delKeyReq = new DeleteObjectsRequest(bucketName).withKeys(objectKeys).withQuiet(true);
+            DeleteObjectsResult result = ossClient.deleteObjects(delKeyReq);
+            return result.getDeletedObjects();
+        } catch (OSSException exception) {
+            throw new RuntimeException("删除oss图片全部失败，服务端原因为：" + exception.getMessage());
+        } catch (ClientException exception) {
+            throw new RuntimeException("删除oss图片全部失败，客户 端原因为：" + exception.getMessage());
+        }
+    }
+
     private List<OssUploadedPart> validateAndSortParts(List<OssUploadedPart> parts, long expectedFileSize) {
         Set<Integer> partNumbers = new HashSet<>();
         long totalPartSize = 0L;
@@ -408,6 +428,7 @@ public class AliyunOssStorageServiceImpl implements OssStorageService {
 
         return sortedParts;
     }
+
     /*
      *   OSS已经合并成功
      *   ↓

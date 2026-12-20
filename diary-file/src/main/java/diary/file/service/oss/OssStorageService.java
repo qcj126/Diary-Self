@@ -115,4 +115,13 @@ public interface OssStorageService {
     void deleteObject(
             String objectKey
     );
+
+    /*
+     * SHA-256验证失败后的错误对象补偿。
+     * 图片软删除后的异步OSS清理。
+     * 缩略图失败补偿。
+     * */
+    List<String> batchDeleteObject(
+            List<String> objectKeys
+    );
 }

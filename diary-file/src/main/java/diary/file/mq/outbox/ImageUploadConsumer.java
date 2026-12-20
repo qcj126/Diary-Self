@@ -27,7 +27,7 @@ import static diary.file.consts.FileMqProtocolConst.IMAGE_UPLOADED_SCHEMA_VERSIO
         tag = "${diary.file.rocketmq.image-uploaded-tag:IMAGE_UPLOADED}",
         sslEnabled = false
 )
-public class ImageOutboxConsumer implements RocketMQListener {
+public class ImageUploadConsumer implements RocketMQListener {
     private final ObjectMapper objectMapper;
     private final ImageThumbnailProcessService thumbnailProcessService;
 

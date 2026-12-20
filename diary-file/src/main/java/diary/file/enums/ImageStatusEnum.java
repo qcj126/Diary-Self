@@ -20,7 +20,8 @@ public enum ImageStatusEnum {
     PENDING_UPLOAD(1200, "等待上传"),
     UPLOADING(1210, "上传处理中"),
     UPLOADED(1220, "云端确认中"),
-    RETRY_WAIT(1230, "等待重试");
+    RETRY_WAIT(1230, "等待重试"),
+    CLEANING(1300, "图片清理中");
 
     private final int code;
     private final String description;

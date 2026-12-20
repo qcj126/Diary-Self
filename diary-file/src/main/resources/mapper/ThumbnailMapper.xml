@@ -107,4 +107,24 @@
             #{imageId}
         </foreach>
     </update>
+
+    <select id="selectByImageIds" resultMap="ThumbnailResultMap">
+        select <include refid="thumbnailColumns"/>
+        from thumbnail where image_id in
+        <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
+    </select>
+
+    <select id="selectByImageId" resultMap="ThumbnailResultMap">
+        select <include refid="thumbnailColumns"/>
+        from thumbnail where image_id = #{imageId}
+    </select>
+
+    <delete id="hardDeleteByImageIds">
+        delete from thumbnail where image_id in
+        <foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+            #{imageId}
+        </foreach>
+    </delete>
 </mapper>

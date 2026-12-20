@@ -48,7 +48,7 @@ public class ThumbnailTransactionalServiceImpl implements ThumbnailTransactional
         validateOrFillSourceDimensions(image, sourceWidth, sourceHeight);
 
         if (imageStatus == ImageStatusEnum.UPLOADED) {
-            if (!transitionPolicy.canTransition(imageStatus, ImageStatusEnum.READY)) {
+            if (transitionPolicy.canTransition(imageStatus, ImageStatusEnum.READY)) {
                 throw new ConflictException("图片状态不允许迁移到READY");
             }
             int updated = imageMapper.updateStatusIfCurrent(
@@ -78,7 +78,7 @@ public class ThumbnailTransactionalServiceImpl implements ThumbnailTransactional
 
         ImageStatusEnum imageStatus = ImageStatusEnum.fromCode(image.getStatus());
         if (imageStatus == ImageStatusEnum.UPLOADED) {
-            if (!transitionPolicy.canTransition(imageStatus, ImageStatusEnum.UPLOAD_FAILED)) {
+            if (transitionPolicy.canTransition(imageStatus, ImageStatusEnum.UPLOAD_FAILED)) {
                 throw new ConflictException("图片状态不允许迁移到UPLOAD_FAILED");
             }
             int updated = imageMapper.updateStatusIfCurrent(

@@ -11,6 +11,7 @@ import diary.file.service.ImageReferenceService;
 import diary.common.entity.file.dto.ImageReferenceBindDTO;
 import diary.file.service.deleteservice.DeleteService;
 import diary.file.service.queryurlservice.QueryUrlService;
+import diary.file.service.queryurlservice.ImageReferenceQueryService;
 import diary.file.service.queryurlservice.ThumbnailQueryService;
 import diary.file.entity.model.OssObjectResource;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -44,6 +46,17 @@ public class FileController {
     private final ThumbnailQueryService thumbnailQueryService;
 
     private final ImageReferenceService imageReferenceService;
+
+    private final ImageReferenceQueryService imageReferenceQueryService;
+
+    @OperLog(module = "文件管理", description = "检查图片其他业务引用", operationType = "SELECT", saveResult = false)
+    @GetMapping("/references/check-delete")
+    public ApiResponse<Boolean> checkImageDeleteAllowed(@RequestParam Long imageId,
+                                                      @RequestParam String businessType,
+                                                      @RequestParam Long businessId) {
+        return ApiResponse.success(imageReferenceQueryService.checkDeleteAllowed(
+                imageId, businessType, businessId, currentUser.getUser()));
+    }
 
     @OperLog(module = "文件管理", description = "绑定图片业务引用", operationType = "INSERT", saveResult = true)
     @PostMapping("/references/bind")
@@ -96,12 +109,11 @@ public class FileController {
     }
 
     @OperLog(module = "文件管理", description = "删除图片文件", operationType = "DELETE", saveResult = true)
-    @PostMapping("/delete/{id}")
-    public ApiResponse<String> deleteFile(@PathVariable Long id) {
-        // Implementation for deleting a.txt file
-        return ApiResponse.success(deleteService.deleteImage(id, currentUser.getUser()));
+    @PostMapping("/cleanImage")
+    public ApiResponse<Integer> cleanImage() {
+        /*清理过期图片、已被软删除的图片、缩略图、OSS图片*/
+        return ApiResponse.success(deleteService.cleanImage());
     }
-
     private ResponseEntity<StreamingResponseBody> stream(OssObjectResource resource) {
         if (resource == null) return ResponseEntity.notFound().build();
         MediaType mediaType;

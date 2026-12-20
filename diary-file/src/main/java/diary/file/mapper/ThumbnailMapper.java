@@ -42,4 +42,16 @@ public interface ThumbnailMapper {
             @Param("userId") Long userId,
             @Param("boundStatus") String boundStatus
     );
+
+    List<ThumbnailPO> selectByImageIds(
+            @Param("imageIds") List<Long> imageIds
+    );
+
+    ThumbnailPO selectByImageId(
+            @Param("imageId") Long imageId
+    );
+
+    int hardDeleteByImageIds(
+            @Param("imageIds") List<Long> imageIds
+    );
 }

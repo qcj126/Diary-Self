@@ -1,5 +1,5 @@
 server:
-  port: ${XXL_JOB_ADMIN_PORT:8088}
+  port: 8088
   servlet:
     context-path: /xxl-job-admin
 
@@ -30,9 +30,9 @@ spring:
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${XXL_JOB_DATASOURCE_URL:jdbc:mysql://localhost:3306/xxl_job?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai}
-    username: ${XXL_JOB_DB_USERNAME:root}
-    password: ${XXL_JOB_DB_PASSWORD:}
+    url: jdbc:mysql://192.168.5.201:6446/xxl_job?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: qcjyy
     hikari:
       minimum-idle: 2
       maximum-pool-size: 10

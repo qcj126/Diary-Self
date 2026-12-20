@@ -1,24 +1,34 @@
 package diary.file.impl.fileTransactionalservice;
 
+import com.aliyun.oss.ClientException;
+import com.aliyun.oss.OSSException;
 import diary.common.exception.ConflictException;
 import diary.common.exception.ParamIllegalException;
+import diary.file.entity.model.ImageObjectKey;
 import diary.file.entity.po.ImagePO;
 import diary.file.entity.po.ImageUploadSessionPO;
+import diary.file.entity.po.ThumbnailPO;
 import diary.file.enums.ImageStatusEnum;
 import diary.file.enums.ImageBoundStatusEnum;
 import diary.file.enums.ImageUploadSessionStatusEnum;
 import diary.file.mapper.ImageMapper;
 import diary.file.mapper.ImageUploadSessionMapper;
 import diary.file.mapper.ImageUploadChunkMapper;
+import diary.file.mapper.ThumbnailMapper;
+import diary.file.mq.event.ImageCleanEvent;
 import diary.file.service.filetransactionalservice.ImageTransactionalService;
+import diary.file.service.oss.OssStorageService;
 import diary.file.state.ImageStatusTransitionPolicy;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.rocketmq.client.apis.consumer.ConsumeResult;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Objects;
 
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ImageTransactionalServiceImpl implements ImageTransactionalService {
@@ -26,6 +36,8 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
     private final ImageUploadSessionMapper sessionMapper;
     private final ImageUploadChunkMapper chunkMapper;
     private final ImageStatusTransitionPolicy transitionPolicy;
+    private final OssStorageService ossStorageService;
+    private final ThumbnailMapper thumbnailMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -68,7 +80,7 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
 
         if (imageStatus == ImageStatusEnum.UPLOADING) {
             ImageStatusEnum targetStatus = ImageStatusEnum.READY;
-            if (!transitionPolicy.canTransition(imageStatus, targetStatus)) {
+            if (transitionPolicy.canTransition(imageStatus, targetStatus)) {
                 throw new ConflictException("图片状态不允许迁移到" + targetStatus.name());
             }
 
@@ -120,7 +132,7 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
         }
 
         if (imageStatus != ImageStatusEnum.UPLOAD_FAILED) {
-            if (!transitionPolicy.canTransition(imageStatus, ImageStatusEnum.UPLOAD_FAILED)) {
+            if (transitionPolicy.canTransition(imageStatus, ImageStatusEnum.UPLOAD_FAILED)) {
                 throw new ConflictException("图片状态不允许迁移到UPLOAD_FAILED");
             }
 
@@ -195,4 +207,56 @@ public class ImageTransactionalServiceImpl implements ImageTransactionalService 
         return chunkMapper.deleteOrphans(limit);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ConsumeResult cleanImage(ImageCleanEvent event) {
+        try {
+            List<ImageObjectKey> imageInfos = event.getImageInfos();
+            List<Long> imageIds = imageInfos.stream().map(ImageObjectKey::imageId).toList();
+            List<String> objectKeys = imageInfos.stream().map(ImageObjectKey::objectKey).toList();
+            List<ThumbnailPO> thumbnailPOS = thumbnailMapper.selectByImageIds(imageIds);
+            if (thumbnailPOS != null && !thumbnailPOS.isEmpty()) {
+                List<String> thumbnailFailDelList = ossStorageService.batchDeleteObject(
+                        thumbnailPOS.stream().map(ThumbnailPO::getObjectKey).filter(Objects::nonNull).toList()
+                );
+                if (thumbnailFailDelList != null && !thumbnailFailDelList.isEmpty()) {
+                    log.warn("缩略图OSS对象清理部分失败，失败列表：{}", thumbnailFailDelList);
+                    List<Long> thumbnailFailImageIds = thumbnailPOS.stream()
+                            .filter(t -> t.getObjectKey() != null && thumbnailFailDelList.contains(t.getObjectKey()))
+                            .map(ThumbnailPO::getImageId)
+                            .toList();
+                    // 过滤失败的图片id
+                    imageIds = imageIds.stream().filter(item -> !thumbnailFailImageIds.contains(item)).toList();
+                }
+                log.info("缩略图OSS对象清理完成");
+            }
+            List<String> imageFailDelList = ossStorageService.batchDeleteObject(objectKeys);
+            if (imageFailDelList != null && !imageFailDelList.isEmpty()) {
+                log.warn("图片OSS对象清理部分失败，失败列表：{}", imageFailDelList);
+                List<Long> imageFailImageIds = imageInfos.stream()
+                        .filter(e -> e.objectKey() != null && imageFailDelList.contains(e.objectKey()))
+                        .map(ImageObjectKey::imageId)
+                        .toList();
+                imageIds = imageIds.stream().filter(item -> !imageFailImageIds.contains(item)).toList();
+            }
+            log.info("图片OSS对象清理完成");
+
+            // 开始清理表中过期和未绑定数据
+            int delThumbnailCnt = thumbnailMapper.hardDeleteByImageIds(imageIds);
+            int delImageCnt = imageMapper.hardDeleteByImageIds(imageIds);
+
+            log.info("期望删除的图片数据条数：{}，实际删除的图片数据条数：{}", imageInfos.size(), delImageCnt);
+            if (thumbnailPOS != null && !thumbnailPOS.isEmpty()) {
+                log.info("期望删除的缩略图数据条数：{}，实际删除的缩略图数据条数：{}", thumbnailPOS.size(), delThumbnailCnt);
+            }
+
+            return ConsumeResult.SUCCESS;
+        } catch (OSSException exception) {
+            log.warn("图片OSS对象清理失败，等待RocketMQ重投, 服务端异常原因：{}", exception.getErrorMessage());
+            return ConsumeResult.FAILURE;
+        } catch (ClientException clientException) {
+            log.warn("图片OSS对象清理失败，等待RocketMQ重投, 客户端异常原因：{}", clientException.getErrorMessage());
+            return ConsumeResult.FAILURE;
+        }
+    }
 }
