@@ -1,7 +1,9 @@
 package diary.diaryledger.service;
 
-/**
- * 账本删除业务接口。
- */
+
+import java.util.List;
+
 public interface DiaryLedgerDeleteService {
+    int deleteBills(List<Long> ids);
+    int deleteTag(String id);
 }

@@ -1,7 +1,9 @@
 package diary.diaryledger.service;
 
-/**
- * 账本修改业务接口。
- */
+import diary.common.entity.ledger.LedgerBill;
+
+import java.util.List;
+
 public interface DiaryLedgerUpdateService {
+    int updateBills(List<LedgerBill> bills);
 }

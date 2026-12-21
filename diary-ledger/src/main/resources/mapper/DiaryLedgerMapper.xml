@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="diary.diaryledger.mapper.DiaryLedgerMapper">
+    <resultMap id="BillMap" type="diary.common.entity.ledger.LedgerBill">
+        <result column="id" property="id"/>
+        <result column="couple_id" property="coupleId"/>
+        <result column="bill_date" property="date"/>
+        <result column="tag_id" property="tagId"/>
+        <result column="title" property="title"/>
+        <result column="payer" property="payer"/>
+        <result column="payment" property="payment"/>
+        <result column="amount" property="amount"/>
+        <result column="type" property="type"/>
+        <result column="note" property="note"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    <resultMap id="SummaryMap" type="diary.common.entity.ledger.LedgerSummaryVO">
+        <result column="expense" property="expense"/>
+        <result column="income" property="income"/>
+        <result column="total" property="total"/>
+        <result column="expense_count" property="expenseCount"/>
+    </resultMap>
+    <resultMap id="GroupMap" type="diary.common.entity.ledger.LedgerGroupVO">
+        <result column="group_key" property="key"/>
+        <result column="value" property="value"/>
+    </resultMap>
+    <resultMap id="TagMap" type="diary.common.entity.ledger.LedgerTag">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="icon" property="icon"/>
+        <result column="color" property="color"/>
+        <result column="custom" property="custom"/>
+        <result column="usage_count" property="usageCount"/>
+    </resultMap>
+    <resultMap id="MonthMap" type="java.lang.String">
+        <constructor><arg column="month" javaType="java.lang.String"/></constructor>
+    </resultMap>
+    <sql id="Columns">id, couple_id, bill_date, tag_id, title, payer, payment, amount, type, note, create_time, update_time</sql>
+    <sql id="Filters">
+        couple_id = #{coupleId}
+        <if test="query.startDate != null">AND bill_date &gt;= #{query.startDate}</if>
+        <if test="query.endDate != null">AND bill_date &lt;= #{query.endDate}</if>
+        <if test="query.tagId != null and query.tagId != ''">AND tag_id = #{query.tagId}</if>
+        <if test="query.payer != null and query.payer != ''">AND payer = #{query.payer}</if>
+        <if test="query.type != null and query.type != ''">AND type = #{query.type}</if>
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (LOCATE(#{query.keyword}, title) &gt; 0 OR LOCATE(#{query.keyword}, note) &gt; 0)
+        </if>
+    </sql>
+    <insert id="insertBills">
+        INSERT INTO ledger_bill (id,couple_id,bill_date,tag_id,title,payer,payment,amount,type,note) VALUES
+        <foreach collection="bills" item="bill" separator=",">
+            (#{bill.id},#{coupleId},#{bill.date},#{bill.tagId},#{bill.title},#{bill.payer},#{bill.payment},#{bill.amount},#{bill.type},#{bill.note})
+        </foreach>
+    </insert>
+    <update id="updateBills">
+        UPDATE ledger_bill SET
+            bill_date = CASE id
+                <foreach collection="bills" item="bill">WHEN #{bill.id} THEN #{bill.date}</foreach>
+                ELSE bill_date END,
+            tag_id = CASE id
+                <foreach collection="bills" item="bill">WHEN #{bill.id} THEN #{bill.tagId}</foreach>
+                ELSE tag_id END,
+            title = CASE id
+                <foreach collection="bills" item="bill">WHEN #{bill.id} THEN #{bill.title}</foreach>
+                ELSE title END,
+            payer = CASE id
+                <foreach collection="bills" item="bill">WHEN #{bill.id} THEN #{bill.payer}</foreach>
+                ELSE payer END,
+            payment = CASE id
+                <foreach collection="bills" item="bill">WHEN #{bill.id} THEN #{bill.payment}</foreach>
+                ELSE payment END,
+            amount = CASE id
+                <foreach collection="bills" item="bill">WHEN #{bill.id} THEN #{bill.amount}</foreach>
+                ELSE amount END,
+            type = CASE id
+                <foreach collection="bills" item="bill">WHEN #{bill.id} THEN #{bill.type}</foreach>
+                ELSE type END,
+            note = CASE id
+                <foreach collection="bills" item="bill">WHEN #{bill.id} THEN #{bill.note}</foreach>
+                ELSE note END,
+            update_time = CURRENT_TIMESTAMP
+        WHERE couple_id = #{coupleId} AND id IN
+        <foreach collection="bills" item="bill" open="(" close=")" separator=",">#{bill.id}</foreach>
+    </update>
+    <delete id="deleteBills">
+        DELETE FROM ledger_bill WHERE couple_id = #{coupleId} AND id IN
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+    </delete>
+    <select id="selectByIds" resultMap="BillMap">
+        SELECT <include refid="Columns"/> FROM ledger_bill WHERE couple_id = #{coupleId} AND id IN
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+    </select>
+    <select id="selectPage" resultMap="BillMap">
+        SELECT <include refid="Columns"/> FROM ledger_bill WHERE <include refid="Filters"/>
+        ORDER BY <choose><when test="query.sortBy == 'amount'">amount</when><otherwise>bill_date</otherwise></choose>
+        <choose><when test="query.direction == 'asc'">ASC</when><otherwise>DESC</otherwise></choose>, id DESC
+        LIMIT #{offset}, #{query.pageSize}
+    </select>
+    <select id="selectSummary" resultMap="SummaryMap">
+        SELECT COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END),0) AS expense,
+               COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END),0) AS income,
+               COUNT(*) AS total, COUNT(CASE WHEN type = 'expense' THEN 1 END) AS expense_count
+        FROM ledger_bill WHERE <include refid="Filters"/>
+    </select>
+    <select id="selectMonths" resultMap="MonthMap">
+        SELECT DISTINCT DATE_FORMAT(bill_date,'%Y-%m') AS month FROM ledger_bill WHERE couple_id = #{coupleId} ORDER BY month DESC
+    </select>
+    <select id="selectMax" resultMap="BillMap">
+        SELECT <include refid="Columns"/> FROM ledger_bill WHERE <include refid="Filters"/>
+        AND type = 'expense' ORDER BY amount DESC, bill_date DESC, id DESC LIMIT 1
+    </select>
+    <select id="selectGroups" resultMap="GroupMap">
+        SELECT <choose>
+            <when test="group == 'tag'">tag_id</when>
+            <when test="group == 'payer'">payer</when>
+            <when test="group == 'month'">DATE_FORMAT(bill_date,'%Y-%m')</when>
+            <otherwise>DATE_FORMAT(bill_date,'%Y-%m-%d')</otherwise>
+        </choose> AS group_key, SUM(amount) AS value
+        FROM ledger_bill WHERE <include refid="Filters"/> AND type = 'expense'
+        GROUP BY group_key ORDER BY value DESC, group_key
+    </select>
+    <select id="selectTags" resultMap="TagMap">
+        SELECT t.id,t.name,t.icon,t.color,(t.couple_id != 0) AS custom,COALESCE(b.usage_count,0) AS usage_count
+        FROM ledger_tag t LEFT JOIN (
+            SELECT tag_id, COUNT(*) AS usage_count FROM ledger_bill WHERE couple_id = #{coupleId} GROUP BY tag_id
+        ) b ON b.tag_id = t.id
+        WHERE t.couple_id IN (0,#{coupleId}) ORDER BY t.couple_id,t.id
+    </select>
+    <insert id="insertTag">
+        INSERT INTO ledger_tag (id,couple_id,name,icon,color) VALUES (#{tag.id},#{coupleId},#{tag.name},#{tag.icon},#{tag.color})
+    </insert>
+    <delete id="deleteTag">
+        DELETE FROM ledger_tag WHERE id = #{id} AND couple_id = #{coupleId} AND couple_id != 0
+        AND NOT EXISTS (SELECT 1 FROM ledger_bill WHERE tag_id = #{id} AND couple_id = #{coupleId})
+    </delete>
+</mapper>
