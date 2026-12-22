@@ -29,6 +29,8 @@ public class PoConvertToVo {
                 .ownerUserId(loveCouplePO.getOwnerUserId())
                 .partnerUserId(loveCouplePO.getPartnerUserId())
                 .partnerName(loveCouplePO.getPartnerName())
+                .ownerUsername(loveCouplePO.getOwnerUsername())
+                .partnerUsername(loveCouplePO.getPartnerUsername())
                 .startDate(loveCouplePO.getStartDate())
                 .status(loveCouplePO.getStatus())
                 .createTime(loveCouplePO.getCreateTime())

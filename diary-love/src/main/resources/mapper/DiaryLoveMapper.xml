@@ -7,6 +7,8 @@
         <result property="ownerUserId"      column="owner_user_id"/>
         <result property="partnerUserId"    column="partner_user_id"/>
         <result property="partnerName"      column="partner_name"/>
+        <result property="ownerUsername"    column="owner_username"/>
+        <result property="partnerUsername"  column="partner_username"/>
         <result property="startDate"        column="start_date"/>
         <result property="status"           column="status"/>
         <result property="deleted"          column="deleted"/>
@@ -126,7 +128,9 @@
 
 
     <sql id="loveCoupleColumns">
-        id, owner_user_id, partner_user_id, partner_name, start_date, status, deleted, create_time, update_time
+        c.id, c.owner_user_id, c.partner_user_id, c.partner_name, c.start_date,
+        c.status, c.deleted, c.create_time, c.update_time,
+        owner_user.username AS owner_username, partner_user.username AS partner_username
     </sql>
     <sql id="loveAnniversaryColumns">
         id, couple_id, creator_user_id, name, event_date, repeat_type, remind_days, pinned, sort, deleted, create_time, update_time
@@ -163,13 +167,18 @@
     </insert>
 
     <select id="selectLoveCouple" resultMap="loveCoupleResultMap">
-        SELECT <include refid="loveCoupleColumns"/> FROM love_couple
-        WHERE deleted = 0
-        <if test="query.id != null">                AND id = #{query.id}                                                                </if>
-        <if test="query.ownerUserId != null">       AND (owner_user_id = #{query.ownerUserId} OR partner_user_id = #{query.ownerUserId})</if>
-        <if test="query.partnerUserId != null">     AND partner_user_id = #{query.partnerUserId}                                        </if>
-        <if test="query.status != null">            AND status = #{query.status}                                                        </if>
-        ORDER BY update_time DESC, id DESC LIMIT 1
+        SELECT <include refid="loveCoupleColumns"/>
+        FROM love_couple c
+        LEFT JOIN user owner_user ON owner_user.user_id = c.owner_user_id
+        LEFT JOIN user partner_user ON partner_user.user_id = c.partner_user_id
+        WHERE c.deleted = 0
+        <if test="query.id != null">AND c.id = #{query.id}</if>
+        <if test="query.ownerUserId != null">
+            AND (c.owner_user_id = #{query.ownerUserId} OR c.partner_user_id = #{query.ownerUserId})
+        </if>
+        <if test="query.partnerUserId != null">AND c.partner_user_id = #{query.partnerUserId}</if>
+        <if test="query.status != null">AND c.status = #{query.status}</if>
+        ORDER BY c.update_time DESC, c.id DESC LIMIT 1
     </select>
 
     <update id="updateLoveCouple">

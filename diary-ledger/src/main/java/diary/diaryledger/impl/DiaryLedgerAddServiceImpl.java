@@ -23,8 +23,8 @@ public class DiaryLedgerAddServiceImpl implements DiaryLedgerAddService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public List<Long> addBills(List<LedgerBill> bills) {
-        Long coupleId = scope.coupleId();
+    public List<Long> addBills(List<LedgerBill> bills, Long requestedCoupleId) {
+        Long coupleId = scope.coupleId(requestedCoupleId);
         validator.validate(bills, coupleId);
         for (LedgerBill bill : bills) {
             bill.setId(MyUtils.getPrimaryKey());
@@ -36,8 +36,8 @@ public class DiaryLedgerAddServiceImpl implements DiaryLedgerAddService {
     }
 
     @Override
-    public LedgerTag addTag(LedgerTag tag) {
-        Long coupleId = scope.coupleId();
+    public LedgerTag addTag(LedgerTag tag, Long requestedCoupleId) {
+        Long coupleId = scope.coupleId(requestedCoupleId);
         MyUtils.check().notNull(tag, "分类").notEmpty(tag.getName(), "分类名称")
                 .notEmpty(tag.getIcon(), "图标").notEmpty(tag.getColor(), "颜色");
         tag.setName(tag.getName().trim());

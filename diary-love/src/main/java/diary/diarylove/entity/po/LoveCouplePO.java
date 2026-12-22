@@ -17,6 +17,10 @@ public class LoveCouplePO {
     private Long ownerUserId;
     private Long partnerUserId;
     private String partnerName;
+    /** 关联 user 表查询的创建者用户名，不写入 love_couple。 */
+    private String ownerUsername;
+    /** 关联 user 表查询的伴侣用户名，不写入 love_couple。 */
+    private String partnerUsername;
     private String startDate;
     private Integer status;
     private Boolean deleted;

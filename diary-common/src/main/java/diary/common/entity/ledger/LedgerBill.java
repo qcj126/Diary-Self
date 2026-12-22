@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 public class LedgerBill {
     /** 账单ID，新增时由服务端生成。 */
     private Long id;
-    /** 情侣ID，由服务端确定。 */
+    /** 情侣ID，账本范围由接口查询参数 coupleId 指定。 */
     private Long coupleId;
     /** 记账日期。 */
     private LocalDate date;

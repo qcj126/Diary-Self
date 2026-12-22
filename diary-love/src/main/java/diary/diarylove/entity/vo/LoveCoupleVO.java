@@ -21,6 +21,10 @@ public class LoveCoupleVO {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long partnerUserId;
     private String partnerName;
+    /** owner_user_id 对应的用户账号名称。 */
+    private String ownerUsername;
+    /** partner_user_id 对应的用户账号名称。 */
+    private String partnerUsername;
     private String startDate;
     private Integer status;
     private LocalDateTime createTime;

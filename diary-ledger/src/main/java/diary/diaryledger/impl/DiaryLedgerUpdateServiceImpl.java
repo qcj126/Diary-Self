@@ -21,8 +21,8 @@ public class DiaryLedgerUpdateServiceImpl implements DiaryLedgerUpdateService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int updateBills(List<LedgerBill> bills) {
-        Long coupleId = scope.coupleId();
+    public int updateBills(List<LedgerBill> bills, Long requestedCoupleId) {
+        Long coupleId = scope.coupleId(requestedCoupleId);
         validator.validate(bills, coupleId);
         List<Long> ids = bills.stream().map(LedgerBill::getId).toList();
         MyUtils.check().listNotContainsEmpty(ids, "账单ID");

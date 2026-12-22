@@ -28,12 +28,12 @@ public class DiaryLedgerQueryServiceImpl implements DiaryLedgerQueryService {
     private final LedgerScopeService scope;
 
     @Override
-    public LedgerBill detail(Long id) {
+    public LedgerBill detail(Long id, Long requestedCoupleId) {
         MyUtils.check().notNull(id, "账单ID");
         if (id <= 0) {
             throw new ParamIllegalException("账单ID必须为正数");
         }
-        var bills = mapper.selectByIds(scope.coupleId(), List.of(id));
+        var bills = mapper.selectByIds(scope.coupleId(requestedCoupleId), List.of(id));
         if (bills.isEmpty()) {
             throw new ParamIllegalException("账单不存在或不属于当前账本");
         }
@@ -41,7 +41,7 @@ public class DiaryLedgerQueryServiceImpl implements DiaryLedgerQueryService {
     }
 
     @Override
-    public LedgerPageVO page(LedgerQuery query) {
+    public LedgerPageVO page(LedgerQuery query, Long requestedCoupleId) {
         MyUtils.check().notNull(query, "查询条件");
         if (query.getPageIndex() == null) {
             query.setPageIndex(1);
@@ -65,7 +65,7 @@ public class DiaryLedgerQueryServiceImpl implements DiaryLedgerQueryService {
         if (query.getDirection() != null && !List.of("asc", "desc").contains(query.getDirection())) {
             throw new ParamIllegalException("排序方向错误");
         }
-        Long coupleId = scope.coupleId();
+        Long coupleId = scope.coupleId(requestedCoupleId);
         LedgerPageVO result = new LedgerPageVO();
         result.setRecords(mapper.selectPage(coupleId, query, (query.getPageIndex() - 1L) * query.getPageSize()));
         result.setSummary(mapper.selectSummary(coupleId, query));
@@ -76,7 +76,7 @@ public class DiaryLedgerQueryServiceImpl implements DiaryLedgerQueryService {
     }
 
     @Override
-    public LedgerStatisticsVO statistics(String period, LocalDate date) {
+    public LedgerStatisticsVO statistics(String period, LocalDate date, Long requestedCoupleId) {
         MyUtils.check().notEmpty(period, "统计周期").notNull(date, "统计日期");
         LocalDate start;
         LocalDate end;
@@ -86,7 +86,7 @@ public class DiaryLedgerQueryServiceImpl implements DiaryLedgerQueryService {
             case "year" -> { start = date.withDayOfYear(1); end = start.plusYears(1).minusDays(1); }
             default -> throw new ParamIllegalException("统计周期仅支持week、month、year");
         }
-        Long coupleId = scope.coupleId();
+        Long coupleId = scope.coupleId(requestedCoupleId);
         LedgerQuery query = new LedgerQuery();
         query.setStartDate(start);
         query.setEndDate(end);
@@ -103,7 +103,7 @@ public class DiaryLedgerQueryServiceImpl implements DiaryLedgerQueryService {
     }
 
     @Override
-    public List<LedgerTag> tags() {
-        return mapper.selectTags(scope.coupleId());
+    public List<LedgerTag> tags(Long requestedCoupleId) {
+        return mapper.selectTags(scope.coupleId(requestedCoupleId));
     }
 }

@@ -19,8 +19,8 @@ public class DiaryLedgerDeleteServiceImpl implements DiaryLedgerDeleteService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int deleteBills(List<Long> ids) {
-        Long coupleId = scope.coupleId();
+    public int deleteBills(List<Long> ids, Long requestedCoupleId) {
+        Long coupleId = scope.coupleId(requestedCoupleId);
         MyUtils.check().notNull(ids, "账单ID").listNotEmpty(ids, "账单ID").listNotContainsEmpty(ids, "账单ID");
         if (ids.size() > 200 || ids.stream().anyMatch(id -> id <= 0)
                 || ids.stream().distinct().count() != ids.size()) {
@@ -33,8 +33,8 @@ public class DiaryLedgerDeleteServiceImpl implements DiaryLedgerDeleteService {
     }
 
     @Override
-    public int deleteTag(String id) {
-        Long coupleId = scope.coupleId();
+    public int deleteTag(String id, Long requestedCoupleId) {
+        Long coupleId = scope.coupleId(requestedCoupleId);
         MyUtils.check().notEmpty(id, "分类ID");
         if (mapper.deleteTag(coupleId, id) != 1) {
             throw new ParamIllegalException("分类不存在、为默认分类或仍被账单使用");

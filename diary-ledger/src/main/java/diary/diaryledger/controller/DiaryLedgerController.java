@@ -38,74 +38,75 @@ public class DiaryLedgerController {
 
     @OperLog(module = "共同记账", description = "新增账单", operationType = "INSERT", saveResult = true)
     @PostMapping("/insert")
-    public ApiResponse<Long> insert(@RequestBody LedgerBill bill) {
-        return ApiResponse.success(addService.addBills(Collections.singletonList(bill)).getFirst());
+    public ApiResponse<Long> insert(@RequestParam Long coupleId, @RequestBody LedgerBill bill) {
+        return ApiResponse.success(addService.addBills(Collections.singletonList(bill), coupleId).getFirst());
     }
 
     @OperLog(module = "共同记账", description = "批量新增账单", operationType = "INSERT", saveResult = true)
     @PostMapping("/insert/batch")
-    public ApiResponse<List<Long>> insertBatch(@RequestBody List<LedgerBill> bills) {
-        return ApiResponse.success(addService.addBills(bills));
+    public ApiResponse<List<Long>> insertBatch(@RequestParam Long coupleId, @RequestBody List<LedgerBill> bills) {
+        return ApiResponse.success(addService.addBills(bills, coupleId));
     }
 
     @OperLog(module = "共同记账", description = "修改账单", operationType = "UPDATE", saveResult = true)
     @PostMapping("/update")
-    public ApiResponse<Integer> update(@RequestBody LedgerBill bill) {
-        return ApiResponse.success(updateService.updateBills(Collections.singletonList(bill)));
+    public ApiResponse<Integer> update(@RequestParam Long coupleId, @RequestBody LedgerBill bill) {
+        return ApiResponse.success(updateService.updateBills(Collections.singletonList(bill), coupleId));
     }
 
     @OperLog(module = "共同记账", description = "批量修改账单", operationType = "UPDATE", saveResult = true)
     @PostMapping("/update/batch")
-    public ApiResponse<Integer> updateBatch(@RequestBody List<LedgerBill> bills) {
-        return ApiResponse.success(updateService.updateBills(bills));
+    public ApiResponse<Integer> updateBatch(@RequestParam Long coupleId, @RequestBody List<LedgerBill> bills) {
+        return ApiResponse.success(updateService.updateBills(bills, coupleId));
     }
 
     @OperLog(module = "共同记账", description = "删除账单", operationType = "DELETE", saveResult = true)
     @DeleteMapping("/delete/{id}")
-    public ApiResponse<Integer> delete(@PathVariable Long id) {
-        return ApiResponse.success(deleteService.deleteBills(Collections.singletonList(id)));
+    public ApiResponse<Integer> delete(@PathVariable Long id, @RequestParam Long coupleId) {
+        return ApiResponse.success(deleteService.deleteBills(Collections.singletonList(id), coupleId));
     }
 
     @OperLog(module = "共同记账", description = "批量删除账单", operationType = "DELETE", saveResult = true)
     @DeleteMapping("/delete/batch")
-    public ApiResponse<Integer> deleteBatch(@RequestBody List<Long> ids) {
-        return ApiResponse.success(deleteService.deleteBills(ids));
+    public ApiResponse<Integer> deleteBatch(@RequestParam Long coupleId, @RequestBody List<Long> ids) {
+        return ApiResponse.success(deleteService.deleteBills(ids, coupleId));
     }
 
     @OperLog(module = "共同记账", description = "查询账单详情", operationType = "SELECT", saveResult = true)
     @GetMapping("/query/{id}")
-    public ApiResponse<LedgerBill> detail(@PathVariable Long id) {
-        return ApiResponse.success(queryService.detail(id));
+    public ApiResponse<LedgerBill> detail(@PathVariable Long id, @RequestParam Long coupleId) {
+        return ApiResponse.success(queryService.detail(id, coupleId));
     }
 
     @OperLog(module = "共同记账", description = "分页查询账单", operationType = "SELECT", saveResult = true)
     @GetMapping("/query")
-    public ApiResponse<LedgerPageVO> page(@ModelAttribute LedgerQuery query) {
-        return ApiResponse.success(queryService.page(query));
+    public ApiResponse<LedgerPageVO> page(@RequestParam Long coupleId, @ModelAttribute LedgerQuery query) {
+        return ApiResponse.success(queryService.page(query, coupleId));
     }
 
     @OperLog(module = "共同记账", description = "查询记账统计", operationType = "SELECT", saveResult = true)
     @GetMapping("/statistics")
-    public ApiResponse<LedgerStatisticsVO> statistics(@RequestParam(defaultValue = "month") String period,
+    public ApiResponse<LedgerStatisticsVO> statistics(@RequestParam Long coupleId,
+            @RequestParam(defaultValue = "month") String period,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return ApiResponse.success(queryService.statistics(period, date));
+        return ApiResponse.success(queryService.statistics(period, date, coupleId));
     }
 
     @OperLog(module = "共同记账", description = "查询记账分类", operationType = "SELECT", saveResult = true)
     @GetMapping("/tags")
-    public ApiResponse<List<LedgerTag>> tags() {
-        return ApiResponse.success(queryService.tags());
+    public ApiResponse<List<LedgerTag>> tags(@RequestParam Long coupleId) {
+        return ApiResponse.success(queryService.tags(coupleId));
     }
 
     @OperLog(module = "共同记账", description = "新增记账分类", operationType = "INSERT", saveResult = true)
     @PostMapping("/tags")
-    public ApiResponse<LedgerTag> addTag(@RequestBody LedgerTag tag) {
-        return ApiResponse.success(addService.addTag(tag));
+    public ApiResponse<LedgerTag> addTag(@RequestParam Long coupleId, @RequestBody LedgerTag tag) {
+        return ApiResponse.success(addService.addTag(tag, coupleId));
     }
 
     @OperLog(module = "共同记账", description = "删除记账分类", operationType = "DELETE", saveResult = true)
     @DeleteMapping("/tags/{id}")
-    public ApiResponse<Integer> deleteTag(@PathVariable String id) {
-        return ApiResponse.success(deleteService.deleteTag(id));
+    public ApiResponse<Integer> deleteTag(@PathVariable String id, @RequestParam Long coupleId) {
+        return ApiResponse.success(deleteService.deleteTag(id, coupleId));
     }
 }
